@@ -449,7 +449,7 @@
 
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, getDoc, setDoc, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // FIREBASE SETUP
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'nepleague-schedule-app';
@@ -730,6 +730,19 @@
             });
         };
 
+        // アンケート（トロッコ日程調整）削除アクション
+        window.deletePoll = async function(pollId) {
+            const poll = polls.find(p => p.id === pollId);
+            if (!poll || !currentUser) return;
+
+            if (!confirm(`「${poll.title}」を削除してもよろしいですか？\n（集まった回答データもすべて削除されます）`)) {
+                return;
+            }
+
+            await deleteDoc(getRoomDoc('polls', pollId));
+            playSound('select');
+        };
+
         // 回答者ID/キーから表示名を取得するヘルパー
         function resolveResponderName(key, respObj) {
             if (respObj && respObj._name) return respObj._name;
@@ -815,14 +828,18 @@
                             </div>
                         </div>
 
-                        ${!poll.isDetermined ? `
-                            <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${!poll.isDetermined ? `
                                 <button onclick="copyInviteUrl('${poll.id}')" class="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl text-xs transition-all">
                                     <i data-lucide="link" class="w-3.5 h-3.5"></i>
                                     <span>回答用URLコピー</span>
                                 </button>
-                            </div>
-                        ` : ''}
+                            ` : ''}
+                            <button onclick="deletePoll('${poll.id}')" title="このアンケートを削除" class="flex items-center gap-1 px-3 py-2 bg-rose-500/15 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/30 font-bold rounded-xl text-xs transition-all">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>削除</span>
+                            </button>
+                        </div>
                     </div>
                     ${!poll.isDetermined ? `
                         <div class="bg-slate-950/90 p-2.5 rounded-xl border border-emerald-500/30 flex items-center gap-2">

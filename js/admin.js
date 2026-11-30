@@ -7,6 +7,8 @@ let events = [];
 let calCurrentDate = new Date();
 let isSavingPoll = false;
 
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
 export function initAdminListeners() {
     onSnapshot(getRoomCollection('polls'), (snap) => {
         polls = snap.docs
@@ -260,7 +262,7 @@ export async function confirmPollWinner(pollId, chosenDatetime) {
     await addDoc(getRoomCollection('events'), {
         title: poll.title,
         date: dateStr,
-        time: chosenDatetime.replace(dateStr, '').trim(),
+        time: chosenDatetime.replace(dateStr, '').replace(/^\(.\)/, '').trim(),
         category: poll.category || 'event',
         memo: `トロッコ調整「${poll.title}」にて確定`,
         createdAt: new Date().toISOString()
@@ -272,6 +274,26 @@ export async function confirmPollWinner(pollId, chosenDatetime) {
 
     playSound('fanfare');
     alert(`「${chosenDatetime}」で日程を確定し、あなたのカレンダーに登録しました！`);
+}
+
+// === 日付フォーマットヘルパー ===
+function formatFutureDate(daysAhead) {
+    const d = new Date();
+    d.setDate(d.getDate() + daysAhead);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+function buildDisplayDatetime(dateVal, startVal, endVal) {
+    const [y, m, d] = dateVal.split('-').map(Number);
+    const dateObj = new Date(y, m - 1, d);
+    const w = WEEKDAYS[dateObj.getDay()];
+    const base = `${dateVal}(${w})`;
+    if (startVal && endVal) return `${base} ${startVal}〜${endVal}`;
+    if (startVal) return `${base} ${startVal}〜`;
+    return base;
 }
 
 // === 新規作成モーダル制御 ===
@@ -286,14 +308,15 @@ export function openCreatePollModal() {
         submitBtn.textContent = 'リクエストを発行';
     }
 
-    document.getElementById('poll-deadline-input').value = new Date(Date.now() + 7*24*60*60*1000).toISOString().split('T')[0];
+    document.getElementById('poll-deadline-input').value = formatFutureDate(7);
 
     const container = document.getElementById('candidates-input-container');
     container.innerHTML = '';
-    
-    addCandidateRow('2026-10-25(日) 14:00〜16:00');
-    addCandidateRow('2026-10-26(月) 19:00〜21:00');
-    addCandidateRow('2026-11-01(日) 13:00〜15:00');
+
+    // 初期3候補を今日基準の未来日で生成
+    addCandidateRow(formatFutureDate(7), '19:00', '21:00');
+    addCandidateRow(formatFutureDate(8), '19:00', '21:00');
+    addCandidateRow(formatFutureDate(14), '14:00', '16:00');
 
     document.getElementById('create-poll-modal').classList.remove('hidden');
 }
@@ -303,13 +326,21 @@ export function closeCreatePollModal() {
     document.getElementById('create-poll-modal').classList.add('hidden');
 }
 
-export function addCandidateRow(defaultVal = '') {
+export function addCandidateRow(defaultDate = '', defaultStart = '19:00', defaultEnd = '21:00') {
     const container = document.getElementById('candidates-input-container');
+    const dateValue = defaultDate || formatFutureDate(7);
     const row = document.createElement('div');
-    row.className = 'flex items-center gap-2';
+    row.className = 'cand-row flex flex-wrap sm:flex-nowrap items-center gap-1.5 bg-slate-950/80 p-2 rounded-xl border border-slate-800';
     row.innerHTML = `
-        <input type="text" placeholder="例: 10/25(日) 14:00〜16:00" value="${escapeHtml(defaultVal)}" class="cand-input flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-xs">
-        <button type="button" onclick="this.parentElement.remove()" class="p-1 text-slate-500 hover:text-rose-400"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        <input type="date" value="${escapeHtml(dateValue)}" required class="cand-date flex-1 min-w-[130px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:border-amber-500 focus:outline-none">
+        <div class="flex items-center gap-1">
+            <input type="time" value="${escapeHtml(defaultStart)}" class="cand-start px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:border-amber-500 focus:outline-none">
+            <span class="text-slate-500 text-xs">〜</span>
+            <input type="time" value="${escapeHtml(defaultEnd)}" class="cand-end px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 text-xs focus:border-amber-500 focus:outline-none">
+        </div>
+        <button type="button" onclick="this.parentElement.remove()" title="候補を削除" class="p-1.5 text-slate-500 hover:text-rose-400 shrink-0">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
     `;
     container.appendChild(row);
     lucide.createIcons();
@@ -324,15 +355,22 @@ export async function handleSavePoll(e) {
     const category = document.getElementById('poll-category-input').value;
     const note = document.getElementById('poll-note-input').value.trim();
 
-    const cInputs = document.querySelectorAll('.cand-input');
+    const rows = document.querySelectorAll('.cand-row');
     const candidates = [];
-    cInputs.forEach((inp, i) => {
-        const txt = inp.value.trim();
-        if (txt) candidates.push({ id: `stage_${i}_${Date.now()}`, datetime: txt });
+    rows.forEach((row, i) => {
+        const dateVal = row.querySelector('.cand-date')?.value;
+        const startVal = row.querySelector('.cand-start')?.value;
+        const endVal = row.querySelector('.cand-end')?.value;
+        if (dateVal) {
+            candidates.push({
+                id: `stage_${i}_${Date.now()}`,
+                datetime: buildDisplayDatetime(dateVal, startVal, endVal)
+            });
+        }
     });
 
     if (!title || candidates.length === 0) {
-        alert('イベント件名と候補日時を1つ以上入力してください。');
+        alert('イベント件名と候補日時を1つ以上選択してください。');
         return;
     }
 

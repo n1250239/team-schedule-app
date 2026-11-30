@@ -398,24 +398,12 @@
 
     <!-- FIREBASE SDK & GAME LOGIC MODULE -->
     <script type="module">
-        // === アクセス制御（幹事モード / 回答者専用モード / ロック） ===
-        const SECRET_KEY = "nepleague2026"; // ← 幹事用合言葉
+        // === 表示モード判定（イベントURLなら回答者モード、それ以外は幹事モード） ===
         const urlParams = new URLSearchParams(window.location.search);
-        const keyParam = urlParams.get("key");
         const eventParam = urlParams.get("event");
 
-        const isAdminMode = (keyParam === SECRET_KEY);
-        const isGuestMode = (!isAdminMode && !!eventParam);
-
-        if (!isAdminMode && !isGuestMode) {
-            document.body.innerHTML = `
-                <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; background:#0f172a; color:#f8fafc; font-family:sans-serif; text-align:center; padding:20px;">
-                    <h1 style="font-size:1.5rem; margin-bottom:10px; color:#f59e0b;">🔒 アクセス制限中</h1>
-                    <p style="color:#94a3b8;">このサイトはチームメンバー専用です。<br>共有された専用URLからアクセスしてください。</p>
-                </div>
-            `;
-            throw new Error("Unauthorized access");
-        }
+        const isGuestMode = !!eventParam;
+        const isAdminMode = !isGuestMode;
 
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";

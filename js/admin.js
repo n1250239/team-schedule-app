@@ -7,10 +7,14 @@ let events = [];
 let calCurrentDate = new Date();
 let isSavingPoll = false;
 
-// 候補日選択用ミニカレンダーの状態
+// カレンダー選択UIの状態
+let isPickerOpen = false;
 let pickerYear = new Date().getFullYear();
 let pickerMonth = new Date().getMonth();
-let selectedDates = []; // [{ date: '2026-12-05', start: '19:00', end: '21:00' }]
+let tempPickedDates = []; // カレンダー内で仮選択中の日付 ['2026-12-05', ...]
+let tempStartTime = '19:00';
+let tempEndTime = '21:00';
+let confirmedCandidates = []; // 確定済みの候補リスト [{ date: '2026-12-05', start: '19:00', end: '21:00' }]
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -301,179 +305,223 @@ function buildDisplayDatetime(dateVal, startVal, endVal) {
     return base;
 }
 
-// === カスタムミニカレンダーUI 制御 ===
-function renderMiniDatePicker() {
-    const container = document.getElementById('candidates-input-container');
-    if (!container) return;
-
-    // 親要素のスクロール制限を解除して全体が見やすくする
-    container.className = 'space-y-3';
-
-    const firstDay = new Date(pickerYear, pickerMonth, 1).getDay();
-    const totalDays = new Date(pickerYear, pickerMonth + 1, 0).getDate();
-
-    let dayCellsHtml = '';
-    for (let i = 0; i < firstDay; i++) {
-        dayCellsHtml += `<div></div>`;
-    }
-
-    for (let day = 1; day <= totalDays; day++) {
-        const dateStr = `${pickerYear}-${String(pickerMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const isSelected = selectedDates.some(item => item.date === dateStr);
-        const dayOfWeek = (firstDay + day - 1) % 7;
-
-        let textColor = 'text-slate-200';
-        if (dayOfWeek === 0) textColor = 'text-rose-400';
-        if (dayOfWeek === 6) textColor = 'text-blue-400';
-
-        const btnClass = isSelected
-            ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/30 scale-105'
-            : `bg-slate-900 hover:bg-slate-800 ${textColor} font-bold border border-slate-800`;
-
-        dayCellsHtml += `
-            <button type="button" data-pick-date="${dateStr}" class="mini-cal-day-btn py-2 rounded-lg text-xs transition-all ${btnClass}">
-                ${day}
-            </button>
-        `;
-    }
-
-    const selectedListHtml = selectedDates.length === 0
-        ? `<p class="text-[11px] text-slate-500 text-center py-2">上のカレンダーから候補日をタップして選択してください</p>`
-        : selectedDates.map((item, idx) => `
-            <div class="flex items-center justify-between gap-2 bg-slate-900 px-3 py-2 rounded-xl border border-amber-500/30">
-                <div class="flex items-center gap-2 min-w-0">
-                    <span class="text-[10px] font-game text-amber-400 shrink-0">STAGE ${idx + 1}</span>
-                    <span class="text-xs font-bold text-slate-100 truncate">${escapeHtml(buildDisplayDatetime(item.date, item.start, item.end))}</span>
-                </div>
-                <button type="button" data-remove-idx="${idx}" class="mini-cal-remove-btn text-slate-400 hover:text-rose-400 p-1 shrink-0">
-                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                </button>
-            </div>
-        `).join('');
-
-    container.innerHTML = `
-        <!-- ミニカレンダー本体 -->
-        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 space-y-2.5">
-            <div class="flex items-center justify-between">
-                <button type="button" id="mini-cal-prev" class="p-1.5 bg-slate-900 hover:bg-slate-800 rounded-lg text-slate-300 border border-slate-800">
-                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                </button>
-                <span class="font-game text-sm text-amber-400">${pickerYear}年 ${pickerMonth + 1}月</span>
-                <button type="button" id="mini-cal-next" class="p-1.5 bg-slate-900 hover:bg-slate-800 rounded-lg text-slate-300 border border-slate-800">
-                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <div class="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400 pb-1 border-b border-slate-800">
-                <div class="text-rose-400">日</div>
-                <div>月</div>
-                <div>火</div>
-                <div>水</div>
-                <div>木</div>
-                <div>金</div>
-                <div class="text-blue-400">土</div>
-            </div>
-
-            <div class="grid grid-cols-7 gap-1">
-                ${dayCellsHtml}
-            </div>
-
-            <!-- 時間帯設定 -->
-            <div class="pt-2 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px]">
-                <span class="text-slate-400 font-bold shrink-0">時間帯設定:</span>
-                <div class="flex items-center gap-1">
-                    <select id="mini-cal-start" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100">
-                        <option value="">指定なし</option>
-                        ${generateTimeOptions('19:00')}
-                    </select>
-                    <span class="text-slate-500">〜</span>
-                    <select id="mini-cal-end" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100">
-                        <option value="">指定なし</option>
-                        ${generateTimeOptions('21:00')}
-                    </select>
-                </div>
-            </div>
-        </div>
-
-        <!-- 選択済み候補日リスト -->
-        <div class="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-            ${selectedListHtml}
-        </div>
-    `;
-
-    // イベントリスナー登録
-    document.getElementById('mini-cal-prev')?.addEventListener('click', () => {
-        pickerMonth--;
-        if (pickerMonth < 0) {
-            pickerMonth = 11;
-            pickerYear--;
-        }
-        renderMiniDatePicker();
-    });
-
-    document.getElementById('mini-cal-next')?.addEventListener('click', () => {
-        pickerMonth++;
-        if (pickerMonth > 11) {
-            pickerMonth = 0;
-            pickerYear++;
-        }
-        renderMiniDatePicker();
-    });
-
-    const startSel = document.getElementById('mini-cal-start');
-    const endSel = document.getElementById('mini-cal-end');
-    const updateAllTimes = () => {
-        const s = startSel.value;
-        const e = endSel.value;
-        selectedDates = selectedDates.map(item => ({ ...item, start: s, end: e }));
-        renderMiniDatePicker();
-    };
-    startSel?.addEventListener('change', updateAllTimes);
-    endSel?.addEventListener('change', updateAllTimes);
-
-    container.querySelectorAll('.mini-cal-day-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const dStr = btn.getAttribute('data-pick-date');
-            const existsIdx = selectedDates.findIndex(item => item.date === dStr);
-            if (existsIdx >= 0) {
-                selectedDates.splice(existsIdx, 1);
-            } else {
-                const s = document.getElementById('mini-cal-start')?.value || '19:00';
-                const e = document.getElementById('mini-cal-end')?.value || '21:00';
-                selectedDates.push({ date: dStr, start: s, end: e });
-                selectedDates.sort((a, b) => a.date.localeCompare(b.date));
-            }
-            playSound('select');
-            renderMiniDatePicker();
-        });
-    });
-
-    container.querySelectorAll('.mini-cal-remove-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const idx = Number(btn.getAttribute('data-remove-idx'));
-            selectedDates.splice(idx, 1);
-            renderMiniDatePicker();
-        });
-    });
-
-    lucide.createIcons();
-}
-
-function generateTimeOptions(defaultVal) {
+function generateTimeOptions(selectedVal) {
     let html = '';
     for (let h = 8; h <= 23; h++) {
         for (const m of ['00', '30']) {
             const val = `${String(h).padStart(2, '0')}:${m}`;
-            const sel = val === defaultVal ? 'selected' : '';
+            const sel = val === selectedVal ? 'selected' : '';
             html += `<option value="${val}" ${sel}>${val}</option>`;
         }
     }
     return html;
 }
 
+// === 候補日UI描画（リスト + ポップアップ式カレンダー） ===
+function renderCandidatesSection() {
+    const container = document.getElementById('candidates-input-container');
+    if (!container) return;
+
+    container.className = 'space-y-3';
+
+    let pickerHtml = '';
+    if (isPickerOpen) {
+        const firstDay = new Date(pickerYear, pickerMonth, 1).getDay();
+        const totalDays = new Date(pickerYear, pickerMonth + 1, 0).getDate();
+
+        let dayCellsHtml = '';
+        for (let i = 0; i < firstDay; i++) {
+            dayCellsHtml += `<div></div>`;
+        }
+
+        for (let day = 1; day <= totalDays; day++) {
+            const dateStr = `${pickerYear}-${String(pickerMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const isPicked = tempPickedDates.includes(dateStr);
+            const dayOfWeek = (firstDay + day - 1) % 7;
+
+            let textColor = 'text-slate-200';
+            if (dayOfWeek === 0) textColor = 'text-rose-400';
+            if (dayOfWeek === 6) textColor = 'text-blue-400';
+
+            const btnClass = isPicked
+                ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/30 scale-105'
+                : `bg-slate-900 hover:bg-slate-800 ${textColor} font-bold border border-slate-800`;
+
+            dayCellsHtml += `
+                <button type="button" data-pick-date="${dateStr}" class="mini-cal-day-btn py-2 rounded-lg text-xs transition-all ${btnClass}">
+                    ${day}
+                </button>
+            `;
+        }
+
+        pickerHtml = `
+            <div class="bg-slate-950 border-2 border-amber-500/50 rounded-2xl p-3.5 space-y-3 shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <button type="button" id="mini-cal-prev" class="p-1.5 bg-slate-900 hover:bg-slate-800 rounded-lg text-slate-300 border border-slate-800">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <span class="font-game text-sm text-amber-400">${pickerYear}年 ${pickerMonth + 1}月</span>
+                    <button type="button" id="mini-cal-next" class="p-1.5 bg-slate-900 hover:bg-slate-800 rounded-lg text-slate-300 border border-slate-800">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400 pb-1 border-b border-slate-800">
+                    <div class="text-rose-400">日</div>
+                    <div>月</div>
+                    <div>火</div>
+                    <div>水</div>
+                    <div>木</div>
+                    <div>金</div>
+                    <div class="text-blue-400">土</div>
+                </div>
+
+                <div class="grid grid-cols-7 gap-1">
+                    ${dayCellsHtml}
+                </div>
+
+                <!-- 時間帯選択 -->
+                <div class="pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px]">
+                    <span class="text-slate-300 font-bold shrink-0">時間帯:</span>
+                    <div class="flex items-center gap-1.5">
+                        <select id="mini-cal-start" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-100">
+                            <option value="" ${tempStartTime === '' ? 'selected' : ''}>指定なし</option>
+                            ${generateTimeOptions(tempStartTime)}
+                        </select>
+                        <span class="text-slate-500">〜</span>
+                        <select id="mini-cal-end" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-100">
+                            <option value="" ${tempEndTime === '' ? 'selected' : ''}>指定なし</option>
+                            ${generateTimeOptions(tempEndTime)}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- キャンセル / 決定ボタン -->
+                <div class="pt-2 border-t border-slate-800 flex items-center justify-end gap-2">
+                    <button type="button" id="mini-cal-cancel" class="px-3 py-1.5 rounded-xl border border-slate-700 text-slate-300 font-bold text-xs hover:bg-slate-800">
+                        閉じる
+                    </button>
+                    <button type="button" id="mini-cal-confirm" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-game text-xs shadow">
+                        決定 (${tempPickedDates.length}件)
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    const listHtml = confirmedCandidates.length === 0
+        ? (!isPickerOpen ? `<p class="text-[11px] text-slate-500 bg-slate-950/60 border border-slate-800 rounded-xl py-3 text-center">上の「＋ 候補日時を追加」を押してカレンダーから日程を選んでください</p>` : '')
+        : `<div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+            ${confirmedCandidates.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-slate-950 px-3 py-2 rounded-xl border border-amber-500/30">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-[10px] font-game text-amber-400 shrink-0">STAGE ${idx + 1}</span>
+                        <span class="text-xs font-bold text-slate-100 truncate">${escapeHtml(buildDisplayDatetime(item.date, item.start, item.end))}</span>
+                    </div>
+                    <button type="button" data-remove-idx="${idx}" class="cand-remove-btn text-slate-400 hover:text-rose-400 p-1 shrink-0">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `).join('')}
+           </div>`;
+
+    container.innerHTML = `${pickerHtml}${listHtml}`;
+
+    // カレンダー内イベント登録
+    if (isPickerOpen) {
+        document.getElementById('mini-cal-prev')?.addEventListener('click', () => {
+            pickerMonth--;
+            if (pickerMonth < 0) {
+                pickerMonth = 11;
+                pickerYear--;
+            }
+            renderCandidatesSection();
+        });
+
+        document.getElementById('mini-cal-next')?.addEventListener('click', () => {
+            pickerMonth++;
+            if (pickerMonth > 11) {
+                pickerMonth = 0;
+                pickerYear++;
+            }
+            renderCandidatesSection();
+        });
+
+        document.getElementById('mini-cal-start')?.addEventListener('change', (e) => {
+            tempStartTime = e.target.value;
+        });
+
+        document.getElementById('mini-cal-end')?.addEventListener('change', (e) => {
+            tempEndTime = e.target.value;
+        });
+
+        container.querySelectorAll('.mini-cal-day-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const dStr = btn.getAttribute('data-pick-date');
+                const idx = tempPickedDates.indexOf(dStr);
+                if (idx >= 0) {
+                    tempPickedDates.splice(idx, 1);
+                } else {
+                    tempPickedDates.push(dStr);
+                    tempPickedDates.sort();
+                }
+                playSound('select');
+                renderCandidatesSection();
+            });
+        });
+
+        document.getElementById('mini-cal-cancel')?.addEventListener('click', () => {
+            isPickerOpen = false;
+            tempPickedDates = [];
+            renderCandidatesSection();
+        });
+
+        document.getElementById('mini-cal-confirm')?.addEventListener('click', () => {
+            if (tempPickedDates.length === 0) {
+                alert('カレンダーから日付を1つ以上選択してください。');
+                return;
+            }
+            tempPickedDates.forEach(dStr => {
+                const already = confirmedCandidates.some(
+                    c => c.date === dStr && c.start === tempStartTime && c.end === tempEndTime
+                );
+                if (!already) {
+                    confirmedCandidates.push({
+                        date: dStr,
+                        start: tempStartTime,
+                        end: tempEndTime
+                    });
+                }
+            });
+            confirmedCandidates.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+            tempPickedDates = [];
+            isPickerOpen = false;
+            playSound('select');
+            renderCandidatesSection();
+        });
+    }
+
+    // 確定済みリストの削除ボタン
+    container.querySelectorAll('.cand-remove-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-remove-idx'));
+            confirmedCandidates.splice(idx, 1);
+            renderCandidatesSection();
+        });
+    });
+
+    lucide.createIcons();
+}
+
 // === 新規作成モーダル制御 ===
 export function openCreatePollModal() {
     isSavingPoll = false;
+    isPickerOpen = false;
+    tempPickedDates = [];
+    confirmedCandidates = [];
+    tempStartTime = '19:00';
+    tempEndTime = '21:00';
+
     const form = document.getElementById('create-poll-form');
     form.reset();
 
@@ -486,25 +534,33 @@ export function openCreatePollModal() {
     const now = new Date();
     pickerYear = now.getFullYear();
     pickerMonth = now.getMonth();
-    selectedDates = [];
 
     document.getElementById('poll-deadline-input').value = formatFutureDate(7);
 
-    // 上部の「＋候補日時を追加」ボタンはカレンダー選択式になるため非表示化
+    // 「＋ 候補日時を追加」ボタンが表示されていることを保証
     const addBtn = form.querySelector('button[onclick="addCandidateRow()"]');
-    if (addBtn) addBtn.classList.add('hidden');
+    if (addBtn) addBtn.classList.remove('hidden');
 
-    renderMiniDatePicker();
+    renderCandidatesSection();
     document.getElementById('create-poll-modal').classList.remove('hidden');
 }
 
 export function closeCreatePollModal() {
     isSavingPoll = false;
+    isPickerOpen = false;
     document.getElementById('create-poll-modal').classList.add('hidden');
 }
 
+// 「＋ 候補日時を追加」ボタンを押したときにカレンダーを開く
 export function addCandidateRow() {
-    // 互換用ダミー（ミニカレンダーUIで直接選択するため不要）
+    if (!isPickerOpen) {
+        const now = new Date();
+        pickerYear = now.getFullYear();
+        pickerMonth = now.getMonth();
+        tempPickedDates = [];
+        isPickerOpen = true;
+        renderCandidatesSection();
+    }
 }
 
 export async function handleSavePoll(e) {
@@ -516,13 +572,13 @@ export async function handleSavePoll(e) {
     const category = document.getElementById('poll-category-input').value;
     const note = document.getElementById('poll-note-input').value.trim();
 
-    const candidates = selectedDates.map((item, i) => ({
+    const candidates = confirmedCandidates.map((item, i) => ({
         id: `stage_${i}_${Date.now()}`,
         datetime: buildDisplayDatetime(item.date, item.start, item.end)
     }));
 
     if (!title || candidates.length === 0) {
-        alert('イベント件名を入力し、カレンダーから候補日を1日以上選択してください。');
+        alert('イベント件名を入力し、「＋ 候補日時を追加」から候補日を1つ以上決定してください。');
         return;
     }
 

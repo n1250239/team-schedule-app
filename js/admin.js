@@ -305,18 +305,6 @@ function buildDisplayDatetime(dateVal, startVal, endVal) {
     return base;
 }
 
-function generateTimeOptions(selectedVal) {
-    let html = '';
-    for (let h = 8; h <= 23; h++) {
-        for (const m of ['00', '30']) {
-            const val = `${String(h).padStart(2, '0')}:${m}`;
-            const sel = val === selectedVal ? 'selected' : '';
-            html += `<option value="${val}" ${sel}>${val}</option>`;
-        }
-    }
-    return html;
-}
-
 // === 候補日UI描画（リスト + ポップアップ式カレンダー） ===
 function renderCandidatesSection() {
     const container = document.getElementById('candidates-input-container');
@@ -380,19 +368,16 @@ function renderCandidatesSection() {
                     ${dayCellsHtml}
                 </div>
 
-                <!-- 時間帯選択 -->
-                <div class="pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2 text-[11px]">
-                    <span class="text-slate-300 font-bold shrink-0">時間帯:</span>
+                <!-- 時間帯選択（1分単位） -->
+                <div class="pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span class="text-slate-300 font-bold shrink-0">時間帯 (1分単位):</span>
                     <div class="flex items-center gap-1.5">
-                        <select id="mini-cal-start" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-100">
-                            <option value="" ${tempStartTime === '' ? 'selected' : ''}>指定なし</option>
-                            ${generateTimeOptions(tempStartTime)}
-                        </select>
+                        <input type="time" id="mini-cal-start" step="60" value="${escapeHtml(tempStartTime)}" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 focus:border-amber-500 focus:outline-none">
                         <span class="text-slate-500">〜</span>
-                        <select id="mini-cal-end" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-100">
-                            <option value="" ${tempEndTime === '' ? 'selected' : ''}>指定なし</option>
-                            ${generateTimeOptions(tempEndTime)}
-                        </select>
+                        <input type="time" id="mini-cal-end" step="60" value="${escapeHtml(tempEndTime)}" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 focus:border-amber-500 focus:outline-none">
+                        <button type="button" id="mini-cal-clear-time" class="text-[10px] text-slate-400 hover:text-slate-200 underline ml-1">
+                            指定なし
+                        </button>
                     </div>
                 </div>
 
@@ -453,6 +438,12 @@ function renderCandidatesSection() {
 
         document.getElementById('mini-cal-end')?.addEventListener('change', (e) => {
             tempEndTime = e.target.value;
+        });
+
+        document.getElementById('mini-cal-clear-time')?.addEventListener('click', () => {
+            tempStartTime = '';
+            tempEndTime = '';
+            renderCandidatesSection();
         });
 
         container.querySelectorAll('.mini-cal-day-btn').forEach(btn => {

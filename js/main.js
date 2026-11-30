@@ -54,7 +54,6 @@ setActiveRoomId(activeRoomId);
 if (isAdminMode) {
     document.getElementById('admin-header').classList.remove('hidden');
     document.getElementById('admin-main').classList.remove('hidden');
-    document.getElementById('room-id-badge').textContent = activeRoomId;
     document.getElementById('admin-room-url-input').value = window.location.origin + window.location.pathname + `?room=${activeRoomId}`;
     updateSoundButtonUI();
 } else if (isGuestMode) {

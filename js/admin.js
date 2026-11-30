@@ -168,18 +168,14 @@ function renderPollsList() {
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    ${!poll.isDetermined ? `
+                ${!poll.isDetermined ? `
+                    <div class="flex flex-wrap items-center gap-2">
                         <button onclick="copyInviteUrl('${poll.id}')" class="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl text-xs transition-all">
                             <i data-lucide="link" class="w-3.5 h-3.5"></i>
                             <span>回答用URLコピー</span>
                         </button>
-                    ` : ''}
-                    <button onclick="deletePoll('${poll.id}')" class="flex items-center gap-1 px-3 py-2 bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/40 font-bold rounded-xl text-xs transition-all">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        <span>削除</span>
-                    </button>
-                </div>
+                    </div>
+                ` : ''}
             </div>
             ${!poll.isDetermined ? `
                 <div class="bg-slate-950/90 p-2.5 rounded-xl border border-emerald-500/30 flex items-center gap-2">

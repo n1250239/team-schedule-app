@@ -5,10 +5,13 @@ import { setCookie, playSound, escapeHtml, generateRoomId } from "./utils.js";
 let polls = [];
 let events = [];
 let calCurrentDate = new Date();
+let isSavingPoll = false;
 
 export function initAdminListeners() {
     onSnapshot(getRoomCollection('polls'), (snap) => {
-        polls = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        polls = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         renderPollsList();
     });
 
@@ -273,7 +276,16 @@ export async function confirmPollWinner(pollId, chosenDatetime) {
 
 // === 新規作成モーダル制御 ===
 export function openCreatePollModal() {
-    document.getElementById('create-poll-form').reset();
+    isSavingPoll = false;
+    const form = document.getElementById('create-poll-form');
+    form.reset();
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'リクエストを発行';
+    }
+
     document.getElementById('poll-deadline-input').value = new Date(Date.now() + 7*24*60*60*1000).toISOString().split('T')[0];
 
     const container = document.getElementById('candidates-input-container');
@@ -287,6 +299,7 @@ export function openCreatePollModal() {
 }
 
 export function closeCreatePollModal() {
+    isSavingPoll = false;
     document.getElementById('create-poll-modal').classList.add('hidden');
 }
 
@@ -304,6 +317,7 @@ export function addCandidateRow(defaultVal = '') {
 
 export async function handleSavePoll(e) {
     e.preventDefault();
+    if (isSavingPoll) return;
 
     const title = document.getElementById('poll-title-input').value.trim();
     const deadline = document.getElementById('poll-deadline-input').value;
@@ -317,18 +331,42 @@ export async function handleSavePoll(e) {
         if (txt) candidates.push({ id: `stage_${i}_${Date.now()}`, datetime: txt });
     });
 
-    if (!title || candidates.length === 0) return;
+    if (!title || candidates.length === 0) {
+        alert('イベント件名と候補日時を1つ以上入力してください。');
+        return;
+    }
 
-    await addDoc(getRoomCollection('polls'), {
-        title, deadline, category, note, candidates,
-        responses: {},
-        isDetermined: false,
-        createdAt: new Date().toISOString()
-    });
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    isSavingPoll = true;
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '発行中...';
+    }
 
-    closeCreatePollModal();
-    playSound('fanfare');
-    alert('トロッコ日程調整を作成しました！\n画面の「コピー」ボタンから回答者用URLをコピーして共有してください。');
+    try {
+        await addDoc(getRoomCollection('polls'), {
+            title,
+            deadline,
+            category,
+            note,
+            candidates,
+            responses: {},
+            isDetermined: false,
+            createdAt: new Date().toISOString()
+        });
+
+        closeCreatePollModal();
+        playSound('fanfare');
+        alert('トロッコ日程調整を作成しました！\n画面の「コピー」ボタンから回答者用URLをコピーして共有してください。');
+    } catch (err) {
+        alert('作成に失敗しました: ' + err.message);
+    } finally {
+        isSavingPoll = false;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'リクエストを発行';
+        }
+    }
 }
 
 // === カレンダー描画 ===

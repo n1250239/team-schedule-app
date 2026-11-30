@@ -130,7 +130,7 @@
                     </button>
                 </div>
                 <p class="text-[11px] text-slate-400 leading-relaxed">
-                    このURLからいつでもあなたの管理画面に戻れます。ブックマーク推奨！
+                    Cookieに自動保存済みです。別端末で開く場合はこのURLをコピーしてください。
                 </p>
                 <div class="flex items-center gap-1.5">
                     <input type="text" id="admin-room-url-input" readonly onclick="this.select()" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-200 font-mono select-all focus:outline-none">
@@ -419,6 +419,26 @@
 
     <!-- FIREBASE SDK & GAME LOGIC MODULE -->
     <script type="module">
+        // === Cookie操作ヘルパー ===
+        function setCookie(name, value, days = 30) {
+            const d = new Date();
+            d.setTime(d.getTime() + (days * 24 * 60 * 60 * 1000));
+            const expires = "expires=" + d.toUTCString();
+            document.cookie = `${name}=${encodeURIComponent(value)};${expires};path=/;SameSite=Lax`;
+        }
+
+        function getCookie(name) {
+            const nameEQ = name + "=";
+            const ca = document.cookie.split(';');
+            for (let i = 0; i < ca.length; i++) {
+                let c = ca[i].trim();
+                if (c.indexOf(nameEQ) === 0) {
+                    return decodeURIComponent(c.substring(nameEQ.length, c.length));
+                }
+            }
+            return null;
+        }
+
         // === ルームID（個別幹事メニュー）と表示モード判定 ===
         const urlParams = new URLSearchParams(window.location.search);
         let roomParam = urlParams.get("room");
@@ -437,11 +457,16 @@
         const isGuestMode = !!eventParam;
         const isAdminMode = !isGuestMode;
 
-        // 幹事モードでroomパラメータが無い場合は、新規で個別ルームIDを発行してURLに付与する
-        if (isAdminMode && !roomParam) {
-            roomParam = generateRoomId();
-            const newUrl = `${window.location.pathname}?room=${roomParam}`;
-            window.history.replaceState({}, '', newUrl);
+        // 幹事モード時のルームID解決（URLパラメータ優先 -> Cookie復元 -> 新規発行）
+        if (isAdminMode) {
+            if (!roomParam) {
+                const savedRoom = getCookie('trolley_admin_room');
+                roomParam = savedRoom ? savedRoom : generateRoomId();
+                const newUrl = `${window.location.pathname}?room=${roomParam}`;
+                window.history.replaceState({}, '', newUrl);
+            }
+            // 現在の幹事ルームIDをCookieに保存（30日間有効）
+            setCookie('trolley_admin_room', roomParam, 30);
         }
 
         // 回答者モードで万が一roomParamが無い場合のフォールバック
@@ -475,8 +500,8 @@
             return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', activeRoomId, colName, docId);
         }
 
-        // WEB AUDIO API SOUND SYNTHESIZER
-        let soundEnabled = true;
+        // WEB AUDIO API SOUND SYNTHESIZER (Cookieから設定復元)
+        let soundEnabled = getCookie('trolley_sound') !== 'off';
         let audioCtx = null;
 
         function initAudio() {
@@ -485,8 +510,7 @@
             }
         }
 
-        window.toggleSound = function() {
-            soundEnabled = !soundEnabled;
+        function updateSoundButtonUI() {
             const btn = document.getElementById('sound-toggle-btn');
             if (!btn) return;
             if (soundEnabled) {
@@ -496,6 +520,12 @@
                 btn.classList.add('opacity-50');
                 btn.querySelector('span').textContent = 'サウンド OFF';
             }
+        }
+
+        window.toggleSound = function() {
+            soundEnabled = !soundEnabled;
+            setCookie('trolley_sound', soundEnabled ? 'on' : 'off', 365);
+            updateSoundButtonUI();
         };
 
         function playSound(type) {
@@ -563,8 +593,14 @@
             document.getElementById('admin-main').classList.remove('hidden');
             document.getElementById('room-id-badge').textContent = activeRoomId;
             document.getElementById('admin-room-url-input').value = window.location.origin + window.location.pathname + `?room=${activeRoomId}`;
+            updateSoundButtonUI();
         } else if (isGuestMode) {
             document.getElementById('guest-view-container').classList.remove('hidden');
+            // 前回回答した名前があればCookieから自動入力
+            const savedGuestName = getCookie('trolley_guest_name');
+            if (savedGuestName) {
+                document.getElementById('guest-name-input').value = savedGuestName;
+            }
         }
         lucide.createIcons();
 
@@ -579,10 +615,11 @@
             });
         };
 
-        // 新しい幹事ルームを新規作成して移動
+        // 新しい幹事ルームを新規作成して移動（Cookieも新ルームに更新）
         window.createNewRoom = function() {
             if (!confirm('新しく別の幹事メニュー（空のルーム）を作成しますか？\n※現在の画面はURLを保存しておけばいつでも戻れます。')) return;
             const newRoom = generateRoomId();
+            setCookie('trolley_admin_room', newRoom, 30);
             window.location.href = `${window.location.pathname}?room=${newRoom}`;
         };
 
@@ -683,6 +720,9 @@
             e.preventDefault();
             const nameInput = document.getElementById('guest-name-input').value.trim();
             if (!nameInput || !guestTargetPoll) return;
+
+            // 入力した回答者名をCookieに保存（90日間有効）
+            setCookie('trolley_guest_name', nameInput, 90);
 
             currentGamePoll = guestTargetPoll;
             currentGameResponderName = nameInput;

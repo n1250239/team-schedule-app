@@ -14,8 +14,9 @@
     <style>
         body {
             font-family: 'M PLUS Rounded 1c', sans-serif;
-            background-color: #0f172a;
+            background-color: #020617;
             color: #f8fafc;
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
 
         .font-game {
@@ -68,6 +69,7 @@
         .glow-green {
             animation: pulse-green 1.5s infinite;
         }
+
         /* トロッコのガタゴト振動アニメーション */
         @keyframes trolley-rumble {
             0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -77,6 +79,115 @@
         }
         .animate-rumble {
             animation: trolley-rumble 0.25s infinite linear;
+        }
+
+        /* ================= ライトモード用オーバーライド ================= */
+        body.light-mode {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+        body.light-mode ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        body.light-mode ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+        }
+        body.light-mode .gold-neon-text {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #92400e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none;
+        }
+        body.light-mode header#admin-header {
+            background: linear-gradient(to right, #ffffff, #fffbeb, #ffffff) !important;
+            border-bottom-color: rgba(245, 158, 11, 0.4) !important;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06) !important;
+        }
+        body.light-mode #guest-view-container {
+            background: linear-gradient(to bottom, #f8fafc, #fef3c7, #f1f5f9) !important;
+        }
+        body.light-mode .bg-slate-900 {
+            background-color: #ffffff !important;
+        }
+        body.light-mode .bg-slate-950,
+        body.light-mode .bg-slate-950\/90,
+        body.light-mode .bg-slate-950\/80,
+        body.light-mode .bg-slate-950\/60,
+        body.light-mode .bg-slate-950\/50,
+        body.light-mode .bg-slate-950\/40 {
+            background-color: #f8fafc !important;
+        }
+        body.light-mode .bg-slate-800 {
+            background-color: #e2e8f0 !important;
+        }
+        body.light-mode .hover\:bg-slate-800:hover,
+        body.light-mode .hover\:bg-slate-800\/60:hover,
+        body.light-mode .hover\:bg-slate-700:hover {
+            background-color: #cbd5e1 !important;
+        }
+        body.light-mode .border-slate-800,
+        body.light-mode .border-slate-800\/80,
+        body.light-mode .border-slate-800\/60,
+        body.light-mode .border-slate-700 {
+            border-color: #cbd5e1 !important;
+        }
+        body.light-mode .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #e2e8f0 !important;
+        }
+        body.light-mode .text-slate-100,
+        body.light-mode .text-slate-200 {
+            color: #0f172a !important;
+        }
+        body.light-mode .text-slate-300 {
+            color: #334155 !important;
+        }
+        body.light-mode .text-slate-400 {
+            color: #475569 !important;
+        }
+        body.light-mode .text-slate-500 {
+            color: #64748b !important;
+        }
+        body.light-mode .text-amber-400,
+        body.light-mode .text-amber-400\/90,
+        body.light-mode .text-amber-400\/80 {
+            color: #b45309 !important;
+        }
+        body.light-mode .text-amber-300 {
+            color: #92400e !important;
+        }
+        body.light-mode .text-emerald-400 {
+            color: #047857 !important;
+        }
+        body.light-mode .text-emerald-300 {
+            color: #065f46 !important;
+        }
+        body.light-mode .text-rose-400 {
+            color: #be123c !important;
+        }
+        body.light-mode .text-rose-300\/80 {
+            color: #9f1239 !important;
+        }
+        body.light-mode .text-indigo-300 {
+            color: #3730a3 !important;
+        }
+        body.light-mode .from-slate-900.to-indigo-950\/60 {
+            background-image: linear-gradient(to bottom right, #ffffff, #eef2ff) !important;
+        }
+        body.light-mode input,
+        body.light-mode select {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border-color: #cbd5e1 !important;
+        }
+        body.light-mode .arcade-border {
+            box-shadow: 0 10px 25px rgba(245, 158, 11, 0.18), 0 4px 10px rgba(15, 23, 42, 0.08) !important;
+        }
+        /* トロッコゲームモーダル内は洞窟の臨場感を維持 */
+        body.light-mode #trolley-game-modal .bg-slate-950 {
+            background-color: #020617 !important;
+        }
+        body.light-mode #trolley-game-modal .text-white {
+            color: #ffffff !important;
         }
     </style>
 </head>
@@ -96,9 +207,10 @@
 
             <!-- 右上アクション -->
             <div class="flex items-center gap-2 sm:gap-3">
-                <button id="sound-toggle-btn" onclick="toggleSound()" class="p-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-amber-500/50 text-amber-400 text-xs font-bold transition-all flex items-center gap-1.5">
-                    <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4"></i>
-                    <span class="hidden sm:inline">サウンド ON</span>
+                <!-- ライト / ダークモード切り替えボタン -->
+                <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-amber-500/50 text-amber-400 text-xs font-bold transition-all flex items-center gap-1.5" title="ライト/ダークモード切り替え">
+                    <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+                    <span id="theme-label" class="hidden sm:inline">ライトモード</span>
                 </button>
 
                 <button onclick="openCreatePollModal()" class="flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-game px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow-lg shadow-amber-500/20 active:scale-95 transition-all">
@@ -212,8 +324,14 @@
     </main>
 
     <!-- ================= 回答者専用ページ (?room=〇〇&event=△△) ================= -->
-    <div id="guest-view-container" class="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-b from-slate-950 via-indigo-950/40 to-slate-950 hidden">
+    <div id="guest-view-container" class="min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-b from-slate-950 via-indigo-950/40 to-slate-950 relative hidden">
         
+        <!-- 回答者画面右上テーマ切り替え -->
+        <button id="guest-theme-toggle-btn" onclick="toggleTheme()" class="fixed top-4 right-4 z-30 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500/50 text-amber-400 text-xs font-bold shadow-lg transition-all flex items-center gap-1.5">
+            <i id="guest-theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+            <span id="guest-theme-label">ライトモード</span>
+        </button>
+
         <!-- 読み込み中表示 -->
         <div id="guest-loading" class="text-center space-y-3">
             <i data-lucide="loader-2" class="w-10 h-10 text-amber-400 animate-spin mx-auto"></i>
@@ -223,7 +341,7 @@
         <!-- エラー表示（イベントが存在しない・締切済み） -->
         <div id="guest-error" class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 text-center space-y-4 hidden shadow-2xl">
             <i data-lucide="alert-circle" class="w-12 h-12 text-rose-400 mx-auto"></i>
-            <h2 id="guest-error-title" class="font-game text-lg text-white">イベントが見つかりません</h2>
+            <h2 id="guest-error-title" class="font-game text-lg text-slate-100">イベントが見つかりません</h2>
             <p id="guest-error-desc" class="text-xs text-slate-400 leading-relaxed">URLが間違っているか、すでに日程が確定・削除された可能性があります。</p>
         </div>
 
@@ -273,7 +391,8 @@
             <p class="text-[11px] text-slate-400">この画面は閉じて大丈夫です。修正したい場合はページを再読み込みして同じ名前で回答し直してください。</p>
         </div>
     </div>
-        <!-- ================= モーダル: ネプリーグ風 トロッコアドベンチャー回答ゲーム ================= -->
+
+    <!-- ================= モーダル: ネプリーグ風 トロッコアドベンチャー回答ゲーム ================= -->
     <div id="trolley-game-modal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-2 sm:p-4 hidden overflow-hidden">
         
         <!-- ゲーム用ヘッダー -->
@@ -333,7 +452,7 @@
                                 ◀ 左レール選択中
                             </span>
                         </div>
-                        <!-- 車輪と火花 -->
+                        <!-- 車輪 -->
                         <div class="flex justify-between w-20 -mt-1 px-2">
                             <div class="w-3.5 h-3.5 rounded-full bg-slate-800 border-2 border-slate-400"></div>
                             <div class="w-3.5 h-3.5 rounded-full bg-slate-800 border-2 border-slate-400"></div>
@@ -367,6 +486,7 @@
             </div>
         </div>
     </div>
+
     <!-- モーダル: トロッコ日程調整の新規作成 -->
     <div id="create-poll-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden">
         <div class="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
@@ -429,7 +549,7 @@
         </div>
     </div>
 
-    <!-- Main Script (All Modules Merged) -->
+    <!-- Main Script -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -473,7 +593,7 @@
         }
 
         // ==========================================
-        // 2. ユーティリティ & 効果音 (Web Audio API)
+        // 2. ユーティリティ & テーマ切り替え (ライト/ダーク)
         // ==========================================
         function setCookie(name, value, days = 30) {
             const d = new Date();
@@ -494,75 +614,36 @@
             return null;
         }
 
-        let soundEnabled = getCookie('trolley_sound') !== 'off';
-        let audioCtx = null;
+        let currentTheme = getCookie('trolley_theme') === 'light' ? 'light' : 'dark';
 
-        function initAudio() {
-            if (!audioCtx) {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            }
-        }
-
-        function updateSoundButtonUI() {
-            const btn = document.getElementById('sound-toggle-btn');
-            if (!btn) return;
-            if (soundEnabled) {
-                btn.classList.remove('opacity-50');
-                btn.querySelector('span').textContent = 'サウンド ON';
+        function applyThemeUI() {
+            const isLight = currentTheme === 'light';
+            if (isLight) {
+                document.body.classList.add('light-mode');
             } else {
-                btn.classList.add('opacity-50');
-                btn.querySelector('span').textContent = 'サウンド OFF';
+                document.body.classList.remove('light-mode');
             }
+
+            const iconName = isLight ? 'moon' : 'sun';
+            const labelText = isLight ? 'ダークモード' : 'ライトモード';
+
+            const adminIcon = document.getElementById('theme-icon');
+            const adminLabel = document.getElementById('theme-label');
+            if (adminIcon) adminIcon.setAttribute('data-lucide', iconName);
+            if (adminLabel) adminLabel.textContent = labelText;
+
+            const guestIcon = document.getElementById('guest-theme-icon');
+            const guestLabel = document.getElementById('guest-theme-label');
+            if (guestIcon) guestIcon.setAttribute('data-lucide', iconName);
+            if (guestLabel) guestLabel.textContent = labelText;
+
+            lucide.createIcons();
         }
 
-        function toggleSound() {
-            soundEnabled = !soundEnabled;
-            setCookie('trolley_sound', soundEnabled ? 'on' : 'off', 365);
-            updateSoundButtonUI();
-        }
-
-        function playSound(type) {
-            if (!soundEnabled) return;
-            initAudio();
-            if (!audioCtx) return;
-
-            const now = audioCtx.currentTime;
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-
-            if (type === 'steer') {
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(150, now);
-                osc.frequency.exponentialRampToValueAtTime(300, now + 0.15);
-                gain.gain.setValueAtTime(0.2, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
-                osc.start(now);
-                osc.stop(now + 0.15);
-            } else if (type === 'select') {
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(440, now);
-                osc.frequency.setValueAtTime(880, now + 0.08);
-                gain.gain.setValueAtTime(0.3, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-                osc.start(now);
-                osc.stop(now + 0.2);
-            } else if (type === 'fanfare') {
-                const notes = [523.25, 659.25, 783.99, 1046.50];
-                notes.forEach((freq, idx) => {
-                    const o = audioCtx.createOscillator();
-                    const g = audioCtx.createGain();
-                    o.connect(g);
-                    g.connect(audioCtx.destination);
-                    o.type = 'sine';
-                    o.frequency.setValueAtTime(freq, now + idx * 0.1);
-                    g.gain.setValueAtTime(0.2, now + idx * 0.1);
-                    g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.25);
-                    o.start(now + idx * 0.1);
-                    o.stop(now + idx * 0.1 + 0.25);
-                });
-            }
+        function toggleTheme() {
+            currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+            setCookie('trolley_theme', currentTheme, 365);
+            applyThemeUI();
         }
 
         function escapeHtml(str) {
@@ -584,7 +665,7 @@
             return res;
         }
 
-       // ==========================================
+        // ==========================================
         // 3. トロッコゲームロジック & 3D線路アニメーション
         // ==========================================
         let currentGamePoll = null;
@@ -630,6 +711,7 @@
                     cart.style.transform = `translate(calc(-50% + ${trolleyLeanX}px), 0px) rotate(${tilt}deg)`;
                 }
 
+                // 洞窟背景グラデーション
                 const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
                 bgGrad.addColorStop(0, '#020617');
                 bgGrad.addColorStop(0.45, '#0f172a');
@@ -637,6 +719,7 @@
                 ctx.fillStyle = bgGrad;
                 ctx.fillRect(0, 0, w, h);
 
+                // 壁面スピードライト
                 for (let i = 0; i < 6; i++) {
                     const progress = ((i * 40 + trackOffset) % 240) / 240;
                     const y = h * 0.25 + Math.pow(progress, 1.8) * (h * 0.75);
@@ -650,12 +733,14 @@
                     ctx.fill();
                 }
 
+                // Y字分岐レール
                 const vanishY = h * 0.28;
                 const splitY = h * 0.62;
                 const leftTopX = w * 0.26;
                 const rightTopX = w * 0.74;
                 const centerBotX = w * 0.5;
 
+                // 枕木
                 ctx.strokeStyle = '#451a03';
                 for (let i = 0; i < 8; i++) {
                     const p = ((i * 30 + trackOffset) % 240) / 240;
@@ -683,6 +768,7 @@
                     }
                 }
 
+                // レール本体
                 function drawBranchRail(topX, isSelected) {
                     ctx.strokeStyle = isSelected ? '#fde047' : '#64748b';
                     ctx.lineWidth = isSelected ? 4 : 2.5;
@@ -738,7 +824,6 @@
 
             renderTrolleyStage();
             startTrackAnimation();
-            playSound('steer');
         }
 
         function renderTrolleyStage() {
@@ -787,15 +872,12 @@
                 signRight.classList.add('glow-red', 'scale-105', 'ring-4', 'ring-yellow-300');
                 signLeft.classList.remove('glow-green', 'scale-105', 'ring-4', 'ring-yellow-300');
             }
-
-            playSound('steer');
         }
 
         function chooseTrolleyOption(dir) {
             if (isRushing) return;
             setTrolleyDirection(dir);
             isRushing = true;
-            playSound('select');
 
             const cand = currentGamePoll.candidates[currentStageIndex];
             gameAnswers[cand.id] = dir;
@@ -843,7 +925,6 @@
                 responses: updatedResponses
             }, { merge: true });
 
-            playSound('fanfare');
             closeTrolleyGameModal();
 
             if (isGuestModeFlag) {
@@ -985,7 +1066,6 @@
             const roomId = getActiveRoomId();
             const adminUrl = `${window.location.origin}${window.location.pathname}?room=${roomId}`;
             navigator.clipboard.writeText(adminUrl).then(() => {
-                playSound('select');
                 alert(`あなた専用の幹事メニューURLをコピーしました！\nブックマーク等に保存してお使いください：\n\n${adminUrl}`);
             }).catch(() => {
                 prompt("以下の幹事メニューURLをコピーして保存してください：", adminUrl);
@@ -1004,7 +1084,6 @@
             const baseUrl = window.location.origin + window.location.pathname;
             const shareUrl = `${baseUrl}?room=${roomId}&event=${pollId}`;
             navigator.clipboard.writeText(shareUrl).then(() => {
-                playSound('select');
                 alert(`回答者用URLをコピーしました！メンバーに共有してください：\n\n${shareUrl}`);
             }).catch(() => {
                 prompt("以下の回答者用URLをコピーして共有してください：", shareUrl);
@@ -1021,7 +1100,6 @@
 
             try {
                 await deleteDoc(getRoomDoc('polls', pollId));
-                playSound('select');
             } catch (err) {
                 alert('削除に失敗しました: ' + err.message);
             }
@@ -1211,7 +1289,6 @@
                 isDetermined: true
             }, { merge: true });
 
-            playSound('fanfare');
             alert(`「${chosenDatetime}」で日程を確定し、あなたのカレンダーに登録しました！`);
         }
 
@@ -1383,7 +1460,6 @@
                             tempPickedDates.push(dStr);
                             tempPickedDates.sort();
                         }
-                        playSound('select');
                         renderCandidatesSection();
                     });
                 });
@@ -1414,7 +1490,6 @@
                     confirmedCandidates.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
                     tempPickedDates = [];
                     isPickerOpen = false;
-                    playSound('select');
                     renderCandidatesSection();
                 });
             }
@@ -1516,7 +1591,6 @@
                 });
 
                 closeCreatePollModal();
-                playSound('fanfare');
                 alert('トロッコ日程調整を作成しました！\n画面の「コピー」ボタンから回答者用URLをコピーして共有してください。');
             } catch (err) {
                 alert('作成に失敗しました: ' + err.message);
@@ -1582,7 +1656,7 @@
         // ==========================================
         // 6. グローバル登録 & アプリ初期化
         // ==========================================
-        window.toggleSound = toggleSound;
+        window.toggleTheme = toggleTheme;
         window.switchTab = switchTab;
         window.copyAdminUrl = copyAdminUrl;
         window.createNewRoom = createNewRoom;
@@ -1597,8 +1671,8 @@
         window.calNextMonth = calNextMonth;
         window.calGoToday = calGoToday;
         window.startGuestTrolleyGame = startGuestTrolleyGame;
-        window.chooseTrolleyOption = chooseTrolleyOption;
         window.setTrolleyDirection = setTrolleyDirection;
+        window.chooseTrolleyOption = chooseTrolleyOption;
         window.closeTrolleyGameModal = closeTrolleyGameModal;
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -1625,7 +1699,6 @@
             document.getElementById('admin-header').classList.remove('hidden');
             document.getElementById('admin-main').classList.remove('hidden');
             document.getElementById('admin-room-url-input').value = window.location.origin + window.location.pathname + `?room=${resolvedRoomId}`;
-            updateSoundButtonUI();
         } else if (isGuestMode) {
             document.getElementById('guest-view-container').classList.remove('hidden');
             const savedGuestName = getCookie('trolley_guest_name');
@@ -1633,7 +1706,7 @@
                 document.getElementById('guest-name-input').value = savedGuestName;
             }
         }
-        lucide.createIcons();
+        applyThemeUI();
 
         async function initApp() {
             try {

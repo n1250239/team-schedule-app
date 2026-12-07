@@ -276,12 +276,14 @@
 
     <!-- ================= モーダル: ネプリーグ風 トロッコアドベンチャー回答ゲーム ================= -->
     <div id="trolley-game-modal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-2 sm:p-4 hidden overflow-hidden">
+        <!-- ================= モーダル: ネプリーグ風 トロッコアドベンチャー回答ゲーム ================= -->
+    <div id="trolley-game-modal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-2 sm:p-4 hidden overflow-hidden">
         
         <!-- ゲーム用ヘッダー -->
         <div class="w-full max-w-2xl flex items-center justify-between pb-3 px-2 border-b border-amber-500/30">
             <div class="flex items-center gap-2">
-                <span class="font-game text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 px-3 py-1 rounded-full">
-                    ネプリーグ風 トロッコアドベンチャー
+                <span class="font-game text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 px-3 py-1 rounded-full shadow">
+                    トロッコアドベンチャー
                 </span>
                 <span id="trolley-responder-name" class="text-xs font-bold text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30"></span>
             </div>
@@ -291,67 +293,73 @@
         </div>
 
         <!-- ゲームメインスクリーン -->
-        <div class="w-full max-w-2xl bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-950 rounded-3xl arcade-border mt-3 p-4 sm:p-6 flex flex-col items-center relative overflow-hidden min-h-[440px]">
+        <div class="w-full max-w-2xl bg-slate-950 rounded-3xl arcade-border mt-3 p-3 sm:p-5 flex flex-col items-center relative overflow-hidden">
             
-            <!-- トロッコステージ情報 -->
-            <div class="text-center space-y-1 mb-2 z-10">
-                <div id="trolley-stage-badge" class="inline-block font-game text-xs text-amber-400 tracking-widest bg-amber-500/20 px-3 py-0.5 rounded-full border border-amber-500/40">
+            <!-- 問題（候補日時）テロップ -->
+            <div class="w-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-2 border-amber-400/80 rounded-2xl p-3 text-center mb-3 z-20 shadow-xl">
+                <div id="trolley-stage-badge" class="inline-block font-game text-[11px] text-amber-400 tracking-widest bg-amber-500/20 px-3 py-0.5 rounded-full border border-amber-500/40 mb-1">
                     STAGE 1 / 5
                 </div>
-                <h3 id="trolley-candidate-title" class="font-game text-base sm:text-xl text-white drop-shadow-md">
+                <h3 id="trolley-candidate-title" class="font-game text-base sm:text-xl text-white drop-shadow">
                     2026年10月25日(日) 14:00〜16:00
                 </h3>
             </div>
 
-            <!-- 線路・トロッコ演出領域 -->
-            <div class="w-full flex-1 relative flex flex-col items-center justify-end overflow-hidden my-2 border-y border-slate-800 bg-gradient-to-b from-slate-950 via-slate-900 to-amber-950/20 rounded-2xl">
-                
-                <!-- 背景流れるライン -->
-                <div class="absolute inset-0 opacity-20 pointer-events-none flex justify-around">
-                    <div class="w-1 bg-amber-500/40 h-full"></div>
-                    <div class="w-1 bg-amber-500/40 h-full"></div>
+            <!-- 3D風トロッコ＆Y字線路アニメーション領域 -->
+            <div class="w-full h-64 sm:h-72 relative rounded-2xl overflow-hidden border-2 border-slate-800 bg-slate-950 shadow-inner">
+                <!-- 線路・洞窟描画用Canvas -->
+                <canvas id="trolley-canvas" class="w-full h-full block"></canvas>
+
+                <!-- 左トンネル看板 (◯) -->
+                <div id="sign-left" onclick="setTrolleyDirection('O')" class="cursor-pointer absolute top-3 left-3 sm:left-6 w-[42%] bg-gradient-to-b from-emerald-600/95 to-emerald-900/95 border-2 border-emerald-300 rounded-2xl p-2.5 sm:p-3 text-center shadow-2xl transition-all duration-200 z-10">
+                    <div class="font-game text-yellow-300 text-2xl sm:text-3xl leading-none drop-shadow">◯</div>
+                    <div class="font-game text-white text-xs sm:text-sm mt-1">参加できる！</div>
+                    <div class="text-[9px] text-emerald-200 font-bold mt-0.5">← 左の線路へ</div>
                 </div>
 
-                <!-- 2択 分岐標識 (左: ◯ 行ける / 右: × 不可) -->
-                <div class="w-full grid grid-cols-2 gap-3 sm:gap-6 px-4 z-10 mb-8">
-                    <!-- 左看板 (◯) -->
-                    <div id="sign-left" class="bg-gradient-to-b from-emerald-600 to-emerald-800 border-2 border-emerald-300 rounded-2xl p-3 sm:p-4 text-center shadow-xl transition-all duration-300 glow-green">
-                        <div class="font-game text-rose-300 text-2xl sm:text-3xl mb-0.5">◯</div>
-                        <div class="font-game text-white text-xs sm:text-base">参加できる！</div>
-                        <div class="text-[10px] text-emerald-100/80 font-bold mt-1">【 ← キー または ボタン 】</div>
-                    </div>
-
-                    <!-- 右看板 (×) -->
-                    <div id="sign-right" class="bg-gradient-to-b from-rose-600 to-rose-800 border-2 border-rose-300 rounded-2xl p-3 sm:p-4 text-center shadow-xl transition-all duration-300">
-                        <div class="font-game text-amber-300 text-2xl sm:text-3xl mb-0.5">× / △</div>
-                        <div class="font-game text-white text-xs sm:text-base">不可 / 調整が必要</div>
-                        <div class="text-[10px] text-rose-100/80 font-bold mt-1">【 → キー または ボタン 】</div>
-                    </div>
+                <!-- 右トンネル看板 (×) -->
+                <div id="sign-right" onclick="setTrolleyDirection('X')" class="cursor-pointer absolute top-3 right-3 sm:right-6 w-[42%] bg-gradient-to-b from-rose-600/95 to-rose-900/95 border-2 border-rose-300 rounded-2xl p-2.5 sm:p-3 text-center shadow-2xl transition-all duration-200 z-10">
+                    <div class="font-game text-amber-200 text-2xl sm:text-3xl leading-none drop-shadow">×</div>
+                    <div class="font-game text-white text-xs sm:text-sm mt-1">参加できない</div>
+                    <div class="text-[9px] text-rose-200 font-bold mt-0.5">右の線路へ →</div>
                 </div>
 
-                <!-- トロッコ本体グラフィック -->
-                <div id="trolley-cart" class="z-20 transition-all duration-300 transform translate-y-0 my-2">
-                    <div class="bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-600 border-2 border-yellow-200 rounded-xl px-6 py-3 shadow-2xl flex items-center gap-3">
-                        <i data-lucide="train-front" class="w-8 h-8 text-slate-950 animate-bounce"></i>
-                        <div>
-                            <div class="font-game text-slate-950 text-xs">運命の操縦中</div>
-                            <div id="trolley-direction-text" class="font-game text-rose-950 text-sm">左 (◯) へ傾き中</div>
+                <!-- トロッコ車体（プレイヤーが乗るトロッコ） -->
+                <div id="trolley-cart" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 transition-all duration-300 pointer-events-none">
+                    <div id="trolley-body-inner" class="animate-rumble flex flex-col items-center">
+                        <!-- ヘッドライトの光芒 -->
+                        <div class="w-24 h-12 -mb-6 bg-gradient-to-t from-amber-300/40 to-transparent rounded-t-full blur-sm"></div>
+                        <!-- トロッコ本体 -->
+                        <div class="relative bg-gradient-to-b from-amber-400 via-amber-500 to-amber-700 border-2 border-yellow-200 rounded-xl px-5 py-2 shadow-[0_10px_25px_rgba(0,0,0,0.9)] flex flex-col items-center">
+                            <div class="w-4 h-4 rounded-full bg-yellow-100 shadow-[0_0_15px_#fef08a] border border-amber-500 -mt-3 mb-1"></div>
+                            <span id="trolley-direction-text" class="font-game text-slate-950 text-[11px] sm:text-xs whitespace-nowrap">
+                                ◀ 左レール選択中
+                            </span>
+                        </div>
+                        <!-- 車輪と火花 -->
+                        <div class="flex justify-between w-20 -mt-1 px-2">
+                            <div class="w-3.5 h-3.5 rounded-full bg-slate-800 border-2 border-slate-400"></div>
+                            <div class="w-3.5 h-3.5 rounded-full bg-slate-800 border-2 border-slate-400"></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 線路足元 -->
-                <div class="w-full h-3 bg-gradient-to-r from-slate-700 via-amber-600 to-slate-700"></div>
+                <!-- 突入時のスピード線オーバーレイ -->
+                <div id="trolley-rush-overlay" class="absolute inset-0 bg-amber-400/20 backdrop-blur-[1px] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-200 z-30">
+                    <span id="trolley-rush-text" class="font-game text-2xl sm:text-4xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)] tracking-wider">
+                        突入！！
+                    </span>
+                </div>
             </div>
 
             <!-- 操作ボタン (スマホ・画面タップ用) -->
-            <div class="w-full grid grid-cols-2 gap-4 mt-2 z-10">
-                <button onclick="chooseTrolleyOption('O')" class="py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-game text-sm sm:text-base rounded-2xl shadow-lg shadow-emerald-900/40 border-2 border-emerald-300 active:scale-95 transition-all flex items-center justify-center gap-2">
+            <div class="w-full grid grid-cols-2 gap-3 sm:gap-4 mt-3 z-10">
+                <button id="btn-choose-left" onclick="chooseTrolleyOption('O')" class="py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-game text-sm sm:text-base rounded-2xl shadow-lg shadow-emerald-900/40 border-2 border-emerald-300 active:scale-95 transition-all flex items-center justify-center gap-2">
                     <i data-lucide="arrow-left" class="w-5 h-5"></i>
-                    <span>左！ ◯ 参加可能</span>
+                    <span>左へ進む！ (◯)</span>
                 </button>
-                <button onclick="chooseTrolleyOption('X')" class="py-3.5 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white font-game text-sm sm:text-base rounded-2xl shadow-lg shadow-rose-900/40 border-2 border-rose-300 active:scale-95 transition-all flex items-center justify-center gap-2">
-                    <span>右！ × 不可</span>
+                <button id="btn-choose-right" onclick="chooseTrolleyOption('X')" class="py-3.5 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white font-game text-sm sm:text-base rounded-2xl shadow-lg shadow-rose-900/40 border-2 border-rose-300 active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <span>右へ進む！ (×)</span>
                     <i data-lucide="arrow-right" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -362,7 +370,6 @@
             </div>
         </div>
     </div>
-
     <!-- モーダル: トロッコ日程調整の新規作成 -->
     <div id="create-poll-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden">
         <div class="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">

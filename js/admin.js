@@ -370,7 +370,7 @@ function renderCandidatesSection() {
 
                 <!-- 時間帯選択（1分単位） -->
                 <div class="pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span class="text-slate-300 font-bold shrink-0">時間帯 (1分単位):</span>
+                    <span class="text-slate-300 font-bold shrink-0">時間帯:</span>
                     <div class="flex items-center gap-1.5">
                         <input type="time" id="mini-cal-start" step="60" value="${escapeHtml(tempStartTime)}" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 focus:border-amber-500 focus:outline-none">
                         <span class="text-slate-500">〜</span>

@@ -584,8 +584,8 @@
             return res;
         }
 
-        // ==========================================
-        // 3. トロッコゲームロジック
+       // ==========================================
+        // 3. トロッコゲームロジック & 3D線路アニメーション
         // ==========================================
         let currentGamePoll = null;
         let currentGameResponderName = null;
@@ -595,6 +595,135 @@
         let currentDirection = 'O';
         let isGuestModeFlag = false;
 
+        let trolleyAnimId = null;
+        let trackOffset = 0;
+        let isRushing = false;
+        let trolleyLeanX = -55;
+        let targetLeanX = -55;
+
+        function startTrackAnimation() {
+            const canvas = document.getElementById('trolley-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function renderLoop() {
+                const modal = document.getElementById('trolley-game-modal');
+                if (modal.classList.contains('hidden')) {
+                    trolleyAnimId = null;
+                    return;
+                }
+
+                if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+                    canvas.width = canvas.clientWidth;
+                    canvas.height = canvas.clientHeight;
+                }
+
+                const w = canvas.width;
+                const h = canvas.height;
+                const speed = isRushing ? 18 : 6;
+                trackOffset = (trackOffset + speed) % 40;
+
+                trolleyLeanX += (targetLeanX - trolleyLeanX) * 0.2;
+                const cart = document.getElementById('trolley-cart');
+                if (cart && !isRushing) {
+                    const tilt = (targetLeanX - trolleyLeanX) * 0.15;
+                    cart.style.transform = `translate(calc(-50% + ${trolleyLeanX}px), 0px) rotate(${tilt}deg)`;
+                }
+
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+                bgGrad.addColorStop(0, '#020617');
+                bgGrad.addColorStop(0.45, '#0f172a');
+                bgGrad.addColorStop(1, '#1e1b4b');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                for (let i = 0; i < 6; i++) {
+                    const progress = ((i * 40 + trackOffset) % 240) / 240;
+                    const y = h * 0.25 + Math.pow(progress, 1.8) * (h * 0.75);
+                    const spread = 60 + Math.pow(progress, 1.5) * (w * 0.48);
+                    const radius = 2 + progress * 6;
+
+                    ctx.fillStyle = `rgba(251, 191, 36, ${progress * 0.8})`;
+                    ctx.beginPath();
+                    ctx.arc(w / 2 - spread, y, radius, 0, Math.PI * 2);
+                    ctx.arc(w / 2 + spread, y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                const vanishY = h * 0.28;
+                const splitY = h * 0.62;
+                const leftTopX = w * 0.26;
+                const rightTopX = w * 0.74;
+                const centerBotX = w * 0.5;
+
+                ctx.strokeStyle = '#451a03';
+                for (let i = 0; i < 8; i++) {
+                    const p = ((i * 30 + trackOffset) % 240) / 240;
+                    const y = vanishY + Math.pow(p, 1.6) * (h - vanishY);
+                    ctx.lineWidth = 2 + p * 6;
+
+                    if (y > splitY) {
+                        const halfW = 25 + p * 45;
+                        ctx.beginPath();
+                        ctx.moveTo(centerBotX - halfW, y);
+                        ctx.lineTo(centerBotX + halfW, y);
+                        ctx.stroke();
+                    } else {
+                        const ratio = (y - vanishY) / (splitY - vanishY);
+                        const lx = leftTopX + (centerBotX - leftTopX) * ratio;
+                        const rx = rightTopX + (centerBotX - rightTopX) * ratio;
+                        const halfW = 14 + ratio * 18;
+
+                        ctx.beginPath();
+                        ctx.moveTo(lx - halfW, y);
+                        ctx.lineTo(lx + halfW, y);
+                        ctx.moveTo(rx - halfW, y);
+                        ctx.lineTo(rx + halfW, y);
+                        ctx.stroke();
+                    }
+                }
+
+                function drawBranchRail(topX, isSelected) {
+                    ctx.strokeStyle = isSelected ? '#fde047' : '#64748b';
+                    ctx.lineWidth = isSelected ? 4 : 2.5;
+                    if (isSelected) {
+                        ctx.shadowColor = '#f59e0b';
+                        ctx.shadowBlur = 12;
+                    } else {
+                        ctx.shadowBlur = 0;
+                    }
+
+                    ctx.beginPath();
+                    ctx.moveTo(topX - 12, vanishY);
+                    ctx.lineTo(centerBotX - 28, splitY);
+                    ctx.lineTo(centerBotX - 55, h);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(topX + 12, vanishY);
+                    ctx.lineTo(centerBotX + 28, splitY);
+                    ctx.lineTo(centerBotX + 55, h);
+                    ctx.stroke();
+
+                    ctx.shadowBlur = 0;
+                }
+
+                if (currentDirection === 'O') {
+                    drawBranchRail(rightTopX, false);
+                    drawBranchRail(leftTopX, true);
+                } else {
+                    drawBranchRail(leftTopX, false);
+                    drawBranchRail(rightTopX, true);
+                }
+
+                trolleyAnimId = requestAnimationFrame(renderLoop);
+            }
+
+            if (!trolleyAnimId) {
+                trolleyAnimId = requestAnimationFrame(renderLoop);
+            }
+        }
+
         function startTrolleyGame(poll, responderName, isGuest) {
             currentGamePoll = poll;
             currentGameResponderName = responderName;
@@ -602,11 +731,13 @@
             currentStageIndex = 0;
             gameAnswers = {};
             isGuestModeFlag = isGuest;
+            isRushing = false;
 
             document.getElementById('trolley-responder-name').textContent = `回答者: ${responderName}`;
             document.getElementById('trolley-game-modal').classList.remove('hidden');
 
             renderTrolleyStage();
+            startTrackAnimation();
             playSound('steer');
         }
 
@@ -616,6 +747,15 @@
                 finishTrolleyGame();
                 return;
             }
+
+            isRushing = false;
+            const cart = document.getElementById('trolley-cart');
+            const rushOverlay = document.getElementById('trolley-rush-overlay');
+            if (cart) {
+                cart.style.opacity = '1';
+                cart.style.bottom = '12px';
+            }
+            if (rushOverlay) rushOverlay.style.opacity = '0';
 
             const cand = candidates[currentStageIndex];
             document.getElementById('trolley-stage-badge').textContent = `STAGE ${currentStageIndex + 1} / ${candidates.length}`;
@@ -630,34 +770,55 @@
         }
 
         function setTrolleyDirection(dir) {
+            if (isRushing) return;
             currentDirection = dir;
-            const cart = document.getElementById('trolley-cart');
             const dirText = document.getElementById('trolley-direction-text');
             const signLeft = document.getElementById('sign-left');
             const signRight = document.getElementById('sign-right');
 
             if (dir === 'O') {
-                cart.style.transform = 'translateX(-60px)';
-                dirText.textContent = '左 (◯ 行ける) へ傾き中';
-                signLeft.classList.add('glow-green', 'scale-105');
-                signRight.classList.remove('glow-red', 'scale-105');
+                targetLeanX = -55;
+                dirText.textContent = '◀ 左レール (◯) 選択中';
+                signLeft.classList.add('glow-green', 'scale-105', 'ring-4', 'ring-yellow-300');
+                signRight.classList.remove('glow-red', 'scale-105', 'ring-4', 'ring-yellow-300');
             } else {
-                cart.style.transform = 'translateX(60px)';
-                dirText.textContent = '右 (× 不可) へ傾き中';
-                signRight.classList.add('glow-red', 'scale-105');
-                signLeft.classList.remove('glow-green', 'scale-105');
+                targetLeanX = 55;
+                dirText.textContent = '右レール (×) 選択中 ▶';
+                signRight.classList.add('glow-red', 'scale-105', 'ring-4', 'ring-yellow-300');
+                signLeft.classList.remove('glow-green', 'scale-105', 'ring-4', 'ring-yellow-300');
             }
 
             playSound('steer');
         }
 
         function chooseTrolleyOption(dir) {
+            if (isRushing) return;
+            setTrolleyDirection(dir);
+            isRushing = true;
             playSound('select');
+
             const cand = currentGamePoll.candidates[currentStageIndex];
             gameAnswers[cand.id] = dir;
 
-            currentStageIndex++;
-            renderTrolleyStage();
+            const cart = document.getElementById('trolley-cart');
+            const rushOverlay = document.getElementById('trolley-rush-overlay');
+            const rushText = document.getElementById('trolley-rush-text');
+
+            if (rushText) {
+                rushText.textContent = dir === 'O' ? '左（◯）へ突入！！' : '右（×）へ突入！！';
+            }
+            if (rushOverlay) rushOverlay.style.opacity = '1';
+
+            if (cart) {
+                const destX = dir === 'O' ? -110 : 110;
+                cart.style.transform = `translate(calc(-50% + ${destX}px), -140px) scale(0.35)`;
+                cart.style.opacity = '0';
+            }
+
+            setTimeout(() => {
+                currentStageIndex++;
+                renderTrolleyStage();
+            }, 550);
         }
 
         function confirmCurrentDirection() {
@@ -1437,6 +1598,7 @@
         window.calGoToday = calGoToday;
         window.startGuestTrolleyGame = startGuestTrolleyGame;
         window.chooseTrolleyOption = chooseTrolleyOption;
+        window.setTrolleyDirection = setTrolleyDirection;
         window.closeTrolleyGameModal = closeTrolleyGameModal;
 
         const urlParams = new URLSearchParams(window.location.search);

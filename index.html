@@ -1569,9 +1569,15 @@
                 datetime: buildDisplayDatetime(item.date, item.start, item.end)
             }));
 
-            if (!title || candidates.length === 0) {
-                alert('イベント件名を入力し、「＋ 候補日時を追加」から候補日を1つ以上決定してください。');
+            const valInput = document.getElementById('candidates-validation-input');
+            if (candidates.length === 0) {
+                if (valInput) {
+                    valInput.setCustomValidity('候補日時を1つ以上決定してください。');
+                    valInput.reportValidity();
+                }
                 return;
+            } else if (valInput) {
+                valInput.setCustomValidity('');
             }
 
             const submitBtn = e.target.querySelector('button[type="submit"]');

@@ -1317,6 +1317,10 @@
         function renderCandidatesSection() {
             const container = document.getElementById('candidates-input-container');
             if (!container) return;
+            const valInput = document.getElementById('candidates-validation-input');
+            if (valInput) valInput.setCustomValidity('');
+
+            container.className = 'space-y-3';
 
             container.className = 'space-y-3';
 

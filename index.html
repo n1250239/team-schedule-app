@@ -73,12 +73,25 @@
         /* トロッコのガタゴト振動アニメーション */
         @keyframes trolley-rumble {
             0%, 100% { transform: translateY(0px) rotate(0deg); }
-            25% { transform: translateY(-2px) rotate(-0.8deg); }
-            50% { transform: translateY(1px) rotate(0.5deg); }
-            75% { transform: translateY(-1.5px) rotate(-0.4deg); }
+            25% { transform: translateY(-2.5px) rotate(-1deg); }
+            50% { transform: translateY(1.5px) rotate(0.7deg); }
+            75% { transform: translateY(-1.5px) rotate(-0.5deg); }
         }
         .animate-rumble {
-            animation: trolley-rumble 0.25s infinite linear;
+            animation: trolley-rumble 0.2s infinite linear;
+        }
+
+        /* 画面シェイク（クイズ不正解・衝撃時） */
+        @keyframes screen-shake {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-10px, 6px) rotate(-1.5deg); }
+            30% { transform: translate(10px, -6px) rotate(1.5deg); }
+            45% { transform: translate(-8px, -4px) rotate(-1deg); }
+            60% { transform: translate(8px, 4px) rotate(1deg); }
+            75% { transform: translate(-4px, 2px) rotate(-0.5deg); }
+        }
+        .animate-shake {
+            animation: screen-shake 0.45s ease-in-out;
         }
 
         /* ================= ライトモード用オーバーライド ================= */
@@ -112,6 +125,7 @@
         body.light-mode .bg-slate-950,
         body.light-mode .bg-slate-950\/90,
         body.light-mode .bg-slate-950\/80,
+        body.light-mode .bg-slate-950\/70,
         body.light-mode .bg-slate-950\/60,
         body.light-mode .bg-slate-950\/50,
         body.light-mode .bg-slate-950\/40 {
@@ -173,6 +187,9 @@
         body.light-mode .text-indigo-300 {
             color: #3730a3 !important;
         }
+        body.light-mode .text-purple-300 {
+            color: #6b21a8 !important;
+        }
         body.light-mode .from-slate-900.to-indigo-950\/60 {
             background-image: linear-gradient(to bottom right, #ffffff, #eef2ff) !important;
         }
@@ -220,7 +237,6 @@
 
             <!-- 右上アクション -->
             <div class="flex items-center gap-2 sm:gap-3">
-                <!-- ライト / ダークモード切り替えボタン -->
                 <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-amber-500/50 text-amber-400 text-xs font-bold transition-all flex items-center gap-1.5" title="ライト/ダークモード切り替え">
                     <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
                     <span id="theme-label" class="hidden sm:inline">ライトモード</span>
@@ -263,12 +279,12 @@
             <!-- 幹事ガイド -->
             <div class="bg-gradient-to-br from-slate-900 to-indigo-950/60 rounded-2xl p-4 border border-indigo-500/30 shadow-xl space-y-2 text-xs">
                 <h3 class="font-bold text-indigo-300 flex items-center gap-1.5 font-game">
-                    <i data-lucide="share-2" class="w-4 h-4 text-indigo-400"></i> 回答の集め方
+                    <i data-lucide="share-2" class="w-4 h-4 text-indigo-400"></i> 遊び方＆集計
                 </h3>
                 <ol class="list-decimal list-inside space-y-1.5 text-slate-300 text-[11px] leading-relaxed">
-                    <li><span class="text-amber-400 font-bold">「新・トロッコ調整」</span>で候補日時を作成します。</li>
-                    <li>各イベントの<span class="text-emerald-400 font-bold">「招待文＆URLコピー」</span>を押してメンバーに共有します。</li>
-                    <li>日程を確定すると、同じURLが<span class="text-amber-300 font-bold">ゲームリザルト画面</span>に切り替わります！</li>
+                    <li><span class="text-amber-400 font-bold">「新・トロッコ調整」</span>で候補日と<span class="text-purple-300 font-bold">雑学クイズジャンル</span>を設定！</li>
+                    <li><span class="text-emerald-400 font-bold">「招待文＆URLコピー」</span>をメンバーに送ります。</li>
+                    <li>回答が集まると<span class="text-amber-300 font-bold">爆速順・参加率・クイズ王ランキング</span>が自動生成されます！</li>
                 </ol>
             </div>
         </aside>
@@ -280,14 +296,14 @@
                     <div>
                         <h2 class="font-game text-base sm:text-lg text-amber-400 flex items-center gap-2">
                             <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
-                            トロッコ日程調整・回答集計
+                            トロッコ日程調整・回答＆ランキング集計
                             <span id="badge-active-polls" class="bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-xs font-sans font-black">0</span>
                         </h2>
-                        <p class="text-xs text-slate-400 mt-1">招待メッセージをメンバーに送って集計結果を確認しよう！</p>
+                        <p class="text-xs text-slate-400 mt-1">招待メッセージをメンバーに送って、回答結果とランキングをチェックしよう！</p>
                     </div>
                 </div>
 
-                <div id="polls-list-wrapper" class="space-y-4 flex-1">
+                <div id="polls-list-wrapper" class="space-y-5 flex-1">
                     <!-- JSで動的に調整カードを生成 -->
                 </div>
             </div>
@@ -309,7 +325,7 @@
             <p class="text-sm font-bold text-slate-300">イベントデータを読み込み中...</p>
         </div>
 
-        <!-- エラー表示（イベントが存在しない） -->
+        <!-- エラー表示 -->
         <div id="guest-error" class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 text-center space-y-4 hidden shadow-2xl">
             <i data-lucide="alert-circle" class="w-12 h-12 text-rose-400 mx-auto"></i>
             <h2 id="guest-error-title" class="font-game text-lg text-slate-100">イベントが見つかりません</h2>
@@ -325,8 +341,9 @@
                 <p id="guest-organizer-label" class="text-xs font-bold text-amber-300 pt-1 hidden"></p>
                 <h1 id="guest-poll-title" class="font-game text-xl sm:text-2xl gold-neon-text pt-0.5"></h1>
                 <p id="guest-poll-note" class="text-xs text-slate-300 bg-slate-950/70 p-3 rounded-xl border border-slate-800 hidden"></p>
-                <div class="text-xs text-amber-400/90 font-bold pt-1">
-                    <i data-lucide="clock" class="w-3.5 h-3.5 inline"></i> 回答締切: <span id="guest-poll-deadline"></span>
+                <div class="flex items-center justify-center gap-3 text-xs font-bold pt-1 flex-wrap">
+                    <span class="text-amber-400/90"><i data-lucide="clock" class="w-3.5 h-3.5 inline"></i> 締切: <span id="guest-poll-deadline"></span></span>
+                    <span id="guest-quiz-badge" class="bg-purple-500/20 text-purple-300 border border-purple-500/40 px-2.5 py-0.5 rounded-full hidden"></span>
                 </div>
             </div>
 
@@ -343,14 +360,27 @@
             </form>
         </div>
 
-        <!-- ステップ3: 回答完了・個人結果表示画面 -->
-        <div id="guest-step-result" class="max-w-md w-full bg-slate-900 rounded-3xl arcade-border p-6 sm:p-8 space-y-6 hidden shadow-2xl text-center">
-            <div class="space-y-2">
-                <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 border-2 border-emerald-400 rounded-full flex items-center justify-center mx-auto mb-2">
-                    <i data-lucide="check" class="w-8 h-8 stroke-[3]"></i>
-                </div>
+        <!-- ステップ3: 回答完了・個人称号＆結果表示画面 -->
+        <div id="guest-step-result" class="max-w-md w-full bg-slate-900 rounded-3xl arcade-border p-6 sm:p-8 space-y-5 hidden shadow-2xl text-center">
+            <div class="space-y-1.5">
                 <h2 class="font-game text-xl sm:text-2xl gold-neon-text">全ステージクリア！</h2>
                 <p class="text-xs text-slate-300 font-bold"><span id="guest-result-name" class="text-amber-400"></span> さんの回答を幹事に送信しました！</p>
+            </div>
+
+            <!-- パーソナル称号バナー（皆勤賞・多忙を極める人など） -->
+            <div id="guest-persona-card" class="rounded-2xl p-4 border-2 space-y-1.5 shadow-lg">
+                <div id="guest-persona-icon" class="text-3xl leading-none">🏆</div>
+                <div class="text-[10px] font-game tracking-widest opacity-80">YOUR TROLLEY TITLE</div>
+                <div id="guest-persona-title" class="font-game text-lg sm:text-xl"></div>
+                <p id="guest-persona-desc" class="text-xs font-bold leading-relaxed"></p>
+            </div>
+
+            <!-- クイズ成績表示（クイズありの場合） -->
+            <div id="guest-quiz-score-box" class="bg-purple-500/15 border border-purple-500/40 rounded-2xl p-3 flex items-center justify-between text-xs hidden">
+                <span class="font-game text-purple-300 flex items-center gap-1.5">
+                    <i data-lucide="brain" class="w-4 h-4"></i> 雑学クイズ成績
+                </span>
+                <span id="guest-quiz-score-text" class="font-game text-sm text-amber-400"></span>
             </div>
 
             <div class="bg-slate-950/80 rounded-2xl p-4 border border-slate-800 text-left space-y-2">
@@ -364,7 +394,7 @@
         </div>
 
         <!-- ステップ4: 日程確定リザルト画面（確定後に同じURLを開いたとき） -->
-        <div id="guest-step-confirmed" class="max-w-md w-full bg-slate-900 rounded-3xl arcade-border p-6 sm:p-8 space-y-5 hidden shadow-2xl text-center relative overflow-hidden">
+        <div id="guest-step-confirmed" class="max-w-lg w-full bg-slate-900 rounded-3xl arcade-border p-6 sm:p-8 space-y-5 hidden shadow-2xl text-center relative overflow-hidden">
             <div class="space-y-1.5">
                 <span class="inline-block font-game text-xs bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 px-3.5 py-1 rounded-full shadow-md">
                     🎉 MISSION CLEAR! 日程確定！
@@ -397,6 +427,11 @@
                 <div class="text-[11px] font-bold text-slate-400">今回は待機メンバー（次回参戦！）</div>
                 <div id="confirmed-absent-list" class="text-xs text-slate-400"></div>
             </div>
+
+            <!-- 回答者ランキング表示エリア -->
+            <div id="confirmed-rankings-wrapper" class="text-left space-y-2">
+                <!-- JSでランキング生成 -->
+            </div>
         </div>
     </div>
 
@@ -404,12 +439,13 @@
     <div id="trolley-game-modal" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-2 sm:p-4 hidden overflow-hidden">
         
         <!-- ゲーム用ヘッダー -->
-        <div class="w-full max-w-2xl flex items-center justify-between pb-3 px-2 border-b border-amber-500/30">
-            <div class="flex items-center gap-2">
-                <span class="font-game text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 px-3 py-1 rounded-full shadow">
+        <div class="w-full max-w-2xl flex items-center justify-between pb-2.5 px-2 border-b border-amber-500/30">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span id="trolley-mode-pill" class="font-game text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 px-3 py-1 rounded-full shadow">
                     トロッコアドベンチャー
                 </span>
                 <span id="trolley-responder-name" class="text-xs font-bold text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30"></span>
+                <span id="trolley-quiz-combo" class="text-xs font-game text-purple-300 bg-purple-500/20 px-2.5 py-1 rounded-lg border border-purple-500/40 hidden"></span>
             </div>
             <button onclick="closeTrolleyGameModal()" class="text-slate-400 hover:text-white p-1">
                 <i data-lucide="x-circle" class="w-6 h-6"></i>
@@ -417,7 +453,1901 @@
         </div>
 
         <!-- ゲームメインスクリーン -->
-        <div class="w-full max-w-2xl bg-slate-950 rounded-3xl arcade-border mt-3 p-3 sm:p-5 flex flex-col items-center relative overflow-hidden">
+        <div id="trolley-game-screen" class="w-full max-w-2xl bg-slate-950 rounded-3xl arcade-border mt-2.5 p-3 sm:p-5 flex flex-col items-center relative overflow-hidden">
             
-            <!-- 問題（候補日時）テロップ -->
-            <div class="w-full bg-gradient-to-r from-slate-900 via-indigo-95
+            <!-- 緊迫カウントダウンバー -->
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-2.5 border border-slate-700">
+                <div id="trolley-timer-bar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 w-full transition-all duration-100"></div>
+            </div>
+
+            <!-- 問題（候補日時 または 雑学クイズ）テロップ -->
+            <div id="trolley-question-box" class="w-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-2 border-amber-400/80 rounded-2xl p-3 text-center mb-3 z-20 shadow-xl transition-colors">
+                <div id="trolley-stage-badge" class="inline-block font-game text-[11px] text-amber-400 tracking-widest bg-amber-500/20 px-3 py-0.5 rounded-full border border-amber-500/40 mb-1">
+                    STAGE 1 / 5
+                </div>
+                <h3 id="trolley-candidate-title" class="font-game text-base sm:text-xl text-white drop-shadow leading-snug">
+                    2026年10月25日(日) 14:00〜16:00
+                </h3>
+            </div>
+
+            <!-- 3D風トロッコ＆Y字線路アニメーション領域 -->
+            <div class="w-full h-64 sm:h-72 relative rounded-2xl overflow-hidden border-2 border-slate-800 bg-slate-950 shadow-inner">
+                <!-- 線路・洞窟描画用Canvas -->
+                <canvas id="trolley-canvas" class="w-full h-full block"></canvas>
+
+                <!-- 左トンネル看板 -->
+                <div id="sign-left" onclick="setTrolleyDirection('LEFT')" class="cursor-pointer absolute top-3 left-3 sm:left-6 w-[43%] bg-gradient-to-b from-emerald-600/95 to-emerald-900/95 border-2 border-emerald-300 rounded-2xl p-2.5 sm:p-3 text-center shadow-2xl transition-all duration-200 z-10">
+                    <div id="sign-left-main" class="font-game text-yellow-300 text-xl sm:text-2xl leading-tight drop-shadow">◯</div>
+                    <div id="sign-left-sub" class="font-game text-white text-xs sm:text-sm mt-1">参加できる！</div>
+                    <div class="text-[9px] text-emerald-200 font-bold mt-0.5">← 左の線路へ</div>
+                </div>
+
+                <!-- 右トンネル看板 -->
+                <div id="sign-right" onclick="setTrolleyDirection('RIGHT')" class="cursor-pointer absolute top-3 right-3 sm:right-6 w-[43%] bg-gradient-to-b from-rose-600/95 to-rose-900/95 border-2 border-rose-300 rounded-2xl p-2.5 sm:p-3 text-center shadow-2xl transition-all duration-200 z-10">
+                    <div id="sign-right-main" class="font-game text-amber-200 text-xl sm:text-2xl leading-tight drop-shadow">×</div>
+                    <div id="sign-right-sub" class="font-game text-white text-xs sm:text-sm mt-1">参加できない</div>
+                    <div class="text-[9px] text-rose-200 font-bold mt-0.5">右の線路へ →</div>
+                </div>
+
+                <!-- トロッコ車体（プレイヤーが乗るトロッコ） -->
+                <div id="trolley-cart" class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 transition-all duration-300 pointer-events-none">
+                    <div id="trolley-body-inner" class="animate-rumble flex flex-col items-center">
+                        <!-- ヘッドライトの光芒 -->
+                        <div class="w-28 h-14 -mb-7 bg-gradient-to-t from-amber-300/45 to-transparent rounded-t-full blur-sm"></div>
+                        <!-- トロッコ本体 -->
+                        <div class="relative bg-gradient-to-b from-amber-400 via-amber-500 to-amber-700 border-2 border-yellow-200 rounded-xl px-5 py-2 shadow-[0_10px_25px_rgba(0,0,0,0.9)] flex flex-col items-center">
+                            <div class="w-4 h-4 rounded-full bg-yellow-100 shadow-[0_0_15px_#fef08a] border border-amber-500 -mt-3 mb-1"></div>
+                            <span id="trolley-direction-text" class="font-game text-slate-950 text-[11px] sm:text-xs whitespace-nowrap">
+                                ◀ 左レール選択中
+                            </span>
+                        </div>
+                        <!-- 車輪 -->
+                        <div class="flex justify-between w-20 -mt-1 px-2">
+                            <div class="w-3.5 h-3.5 rounded-full bg-slate-800 border-2 border-slate-400"></div>
+                            <div class="w-3.5 h-3.5 rounded-full bg-slate-800 border-2 border-slate-400"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 突入・正誤判定オーバーレイ -->
+                <div id="trolley-rush-overlay" class="absolute inset-0 bg-amber-400/20 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center opacity-0 pointer-events-none transition-opacity duration-200 z-30">
+                    <span id="trolley-rush-text" class="font-game text-2xl sm:text-4xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider">
+                        突入！！
+                    </span>
+                    <span id="trolley-rush-sub" class="font-bold text-xs sm:text-sm text-white bg-slate-950/80 px-3 py-1 rounded-full mt-2 hidden"></span>
+                </div>
+            </div>
+
+            <!-- 操作ボタン (スマホ・画面タップ用) -->
+            <div class="w-full grid grid-cols-2 gap-3 sm:gap-4 mt-3 z-10">
+                <button id="btn-choose-left" onclick="chooseTrolleyOption('LEFT')" class="py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-game text-sm sm:text-base rounded-2xl shadow-lg shadow-emerald-900/40 border-2 border-emerald-300 active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    <span id="btn-left-label">左へ進む！ (◯)</span>
+                </button>
+                <button id="btn-choose-right" onclick="chooseTrolleyOption('RIGHT')" class="py-3.5 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white font-game text-sm sm:text-base rounded-2xl shadow-lg shadow-rose-900/40 border-2 border-rose-300 active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <span id="btn-right-label">右へ進む！ (×)</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- ステージ進行ドット指示器 -->
+            <div id="trolley-progress-dots" class="flex items-center gap-2 mt-3 flex-wrap justify-center">
+                <!-- JSで生成 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- モーダル: トロッコ日程調整の新規作成 -->
+    <div id="create-poll-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden">
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/50">
+                <h3 class="font-game text-base text-amber-400 flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                    新規トロッコ日程調整を作成
+                </h3>
+                <button onclick="closeCreatePollModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="create-poll-form" onsubmit="handleSavePoll(event)" class="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">イベント件名 <span class="text-rose-400">*</span></label>
+                        <input type="text" id="poll-title-input" required placeholder="例: 秋のサークル親睦会・合宿" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:border-amber-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">幹事の名前 <span class="text-rose-400">*</span></label>
+                        <input type="text" id="poll-organizer-input" required placeholder="例: 佐藤" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:border-amber-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">回答締め切り <span class="text-rose-400">*</span></label>
+                        <input type="date" id="poll-deadline-input" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:border-amber-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-purple-300 mb-1">途中割り込み2択クイズ</label>
+                        <select id="poll-quiz-genre-input" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-purple-500/50 text-slate-100 focus:border-purple-400 focus:outline-none">
+                            <option value="all">🎲 オールジャンル雑学</option>
+                            <option value="food">🍜 食べ物・グルメ雑学</option>
+                            <option value="japan">🗾 日本地理・都道府県</option>
+                            <option value="ent">🎮 アニメ・ゲーム・エンタメ</option>
+                            <option value="history">🏯 歴史・偉人雑学</option>
+                            <option value="none">なし（日程回答のみ）</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">概要・メモ</label>
+                    <input type="text" id="poll-note-input" placeholder="場所の候補や回答者へのメッセージ" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+                </div>
+
+                <!-- 候補日時 -->
+                <div class="space-y-2 pt-2 border-t border-slate-800">
+                    <div class="flex items-center justify-between">
+                        <label class="font-bold text-amber-400">トロッコ候補日時リスト (各ステージ) <span class="text-rose-400">*</span></label>
+                        <button type="button" onclick="addCandidateRow()" class="text-amber-400 hover:text-amber-300 font-bold flex items-center gap-1 text-[11px]">
+                            <i data-lucide="plus" class="w-3 h-3"></i> 候補日時を追加
+                        </button>
+                    </div>
+                    <div id="candidates-input-container" class="space-y-2 max-h-40 overflow-y-auto pr-1">
+                        <!-- JSで動的生成 -->
+                    </div>
+                </div>
+
+                <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-800">
+                    <button type="button" onclick="closeCreatePollModal()" class="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 font-bold">
+                        キャンセル
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-game shadow-lg">
+                        リクエストを発行
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, getDoc, setDoc, addDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. Firebase 初期化 & ルーム管理
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'nepleague-schedule-app';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAjuLw6Qrr2lbPx4sa3635zPER77WgOw0g",
+            authDomain: "team-schedule-app-31349.firebaseapp.com",
+            projectId: "team-schedule-app-31349",
+            storageBucket: "team-schedule-app-31349.firebasestorage.app",
+            messagingSenderId: "321655852484",
+            appId: "1:321655852484:web:71be665a445151533de891",
+            measurementId: "G-MXZLJ06HLR"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let activeRoomId = 'default_room';
+
+        function setActiveRoomId(roomId) {
+            activeRoomId = roomId;
+        }
+
+        function getActiveRoomId() {
+            return activeRoomId;
+        }
+
+        function getRoomCollection(colName) {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'rooms', activeRoomId, colName);
+        }
+
+        function getRoomDoc(colName, docId) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'rooms', activeRoomId, colName, docId);
+        }
+
+        // ==========================================
+        // 2. 内蔵2択雑学クイズデータベース
+        // ==========================================
+        const QUIZ_GENRE_LABELS = {
+            all: '🎲 オールジャンル雑学',
+            food: '🍜 食べ物・グルメ雑学',
+            japan: '🗾 日本地理・都道府県',
+            ent: '🎮 アニメ・ゲーム・エンタメ',
+            history: '🏯 歴史・偉人雑学',
+            none: 'なし'
+        };
+
+        const QUIZ_BANK = {
+            food: [
+                { q: "お寿司の「ガリ」の原料になっている野菜はどっち？", left: "しょうが", right: "だいこん", ans: "LEFT", exp: "薄切りにした生姜（しょうが）の甘酢漬けです！" },
+                { q: "「たらこ」と「明太子」、元になっている魚は同じ？", left: "同じ（スケトウダラ）", right: "別の魚", ans: "LEFT", exp: "どちらもスケトウダラの卵巣です！" },
+                { q: "メロンパンの「メロン」の由来として有力なのは？", left: "見た目がメロンに似ている", right: "昔はメロン果汁が入っていた", ans: "LEFT", exp: "表面の格子模様がマスクメロンに似ていることから名付けられました！" },
+                { q: "コーヒー豆はもともと植物のどの部分？", left: "種子（タネ）", right: "根っこ", ans: "LEFT", exp: "コーヒーチェリーと呼ばれる果実の中にある種子です！" },
+                { q: "うなぎの蒲焼の「蒲（かば）」は何に似ていることから？", left: "植物の「ガマの穂」", right: "カバの背中", ans: "LEFT", exp: "昔はぶつ切りを串に刺して焼いており、ガマの穂に似ていました！" },
+                { q: "トマトは植物学上、野菜と果物のどっちに分類される？", left: "果物（果実）", right: "野菜", ans: "LEFT", exp: "種を含んで実るため植物学では果実ですが、日本の農水省では野菜扱いです！" },
+                { q: "「ティラミス」をイタリア語から直訳するとどんな意味？", left: "私を元気づけて", right: "甘い夢を", ans: "LEFT", exp: "Tirami su! ＝ 私を引っ張り上げて（元気づけて）という意味です！" },
+                { q: "カルボナーラの語源となった職業はどっち？", left: "炭焼き職人", right: "漁師", ans: "LEFT", exp: "黒コショウが炭の粉のように見えることから「炭焼き職人風」と呼ばれます！" }
+            ],
+            japan: [
+                { q: "日本で一番面積が大きい都道府県は北海道。では2番目は？", left: "岩手県", right: "長野県", ans: "LEFT", exp: "2位は岩手県（約15,275㎢）、3位は福島県です！" },
+                { q: "日本で一番面積が小さい都道府県はどっち？", left: "香川県", right: "大阪府", ans: "LEFT", exp: "香川県が最も小さく、2番目に小さいのが大阪府です！" },
+                { q: "「富士山頂」は何県に属している？", left: "県境が未定（どちらでもない）", right: "山梨県", ans: "LEFT", exp: "富士山頂の八合目以上は県境が確定しておらず、浅間大社の奥宮境内地です！" },
+                { q: "琵琶湖の面積は、滋賀県全体の約何分の1？", left: "約6分の1", right: "約2分の1", ans: "LEFT", exp: "滋賀県の総面積の約6分の1を琵琶湖が占めています！" },
+                { q: "日本一長い川は「信濃川」。では2番目に長い川は？", left: "利根川", right: "石狩川", ans: "LEFT", exp: "1位は信濃川（367km）、2位は利根川（322km）です！" },
+                { q: "「海なし県」は全国に全部でいくつある？", left: "8県", right: "5県", ans: "LEFT", exp: "栃木・群馬・埼玉・山梨・長野・岐阜・滋賀・奈良の8県です！" },
+                { q: "都道府県庁所在地が「県名と違う」のは全部でいくつ？", left: "18都道県", right: "10都道県", ans: "LEFT", exp: "札幌・仙台・さいたま・横浜・名古屋・大津・神戸・松江・高松・那覇など18あります！" },
+                { q: "日本の標準時子午線（東経135度）が通る有名な市は？", left: "兵庫県明石市", right: "静岡県浜松市", ans: "LEFT", exp: "明石市立天文科学館の真上を東経135度線が通っています！" }
+            ],
+            ent: [
+                { q: "ドラえもんの誕生日（製造された日）は西暦何年？", left: "2112年", right: "2099年", ans: "LEFT", exp: "2112年9月3日生まれです！" },
+                { q: "サザエさんの「タラちゃん」の苗字はどっち？", left: "フグ田", right: "磯野", ans: "LEFT", exp: "マスオさんとサザエさんの息子なので「フグ田タラオ」です！" },
+                { q: "任天堂の「マリオ」の初期の職業として有名だったのは？", left: "配管工", right: "消防士", ans: "LEFT", exp: "『マリオブラザーズ』以降、配管工として世界中で大活躍しています！" },
+                { q: "トランプのジョーカーを除いた52枚の数字を全部足すと？", left: "364", right: "365", ans: "LEFT", exp: "1〜13の合計91×4スート＝364！ジョーカーを1と数えると365になります！" },
+                { q: "アニメ『名探偵コナン』の毛利小五郎の元々の職業は？", left: "刑事（警察官）", right: "弁護士", ans: "LEFT", exp: "警視庁捜査一課の優秀な刑事でした！" },
+                { q: "ピカチュウの図鑑番号（全国図鑑）は何番？", left: "No.025", right: "No.001", ans: "LEFT", exp: "No.001はフシギダネ、ピカチュウはNo.025です！" },
+                { q: "『ちびまる子ちゃん』の舞台となっているのは何県？", left: "静岡県", right: "愛知県", ans: "LEFT", exp: "静岡県清水市（現・静岡市清水区）が舞台です！" },
+                { q: "将棋の駒で、一番枚数が多いのはどれ？", left: "歩兵（ふひょう）", right: "香車（きょうしゃ）", ans: "LEFT", exp: "歩兵は両陣営合わせて18枚もあります！" }
+            ],
+            history: [
+                { q: "「鳴かぬなら 殺してしまえ ホトトギス」と詠まれた武将は？", left: "織田信長", right: "豊臣秀吉", ans: "LEFT", exp: "信長は「殺してしまえ」、秀吉は「鳴かせてみせよう」、家康は「鳴くまで待とう」です！" },
+                { q: "日本で初めて世界一周を達成した人物がいる時代は？", left: "江戸時代", right: "明治時代", ans: "LEFT", exp: "江戸時代後期に漂流民・津太夫らがロシア船で世界一周しました！" },
+                { q: "新選組の副長として「鬼の副長」と呼ばれた人物は？", left: "土方歳三", right: "沖田総司", ans: "LEFT", exp: "局長・近藤勇を支えた鬼の副長・土方歳三です！" },
+                { q: "鎌倉幕府を開いた源頼朝の弟で、壇ノ浦の戦いで活躍したのは？", left: "源義経", right: "源範頼", ans: "LEFT", exp: "牛若丸としても有名な源義経です！" },
+                { q: "「学問のすゝめ」を書いた慶應義塾の創設者は？", left: "福沢諭吉", right: "大隈重信", ans: "LEFT", exp: "「天は人の上に人を造らず…」で有名な福沢諭吉です！" },
+                { q: "聖徳太子が定めた「十七条の憲法」の第一条に書かれた言葉は？", left: "和を以て貴しと為す", right: "日々是好日", ans: "LEFT", exp: "争いを避け、みんなで仲良く話し合うことを重んじました！" },
+                { q: "坂本龍馬が暗殺された京都の醤油商の建物は？", left: "近江屋", right: "寺田屋", ans: "LEFT", exp: "寺田屋は襲撃されて九死に一生を得た場所、暗殺されたのは近江屋です！" },
+                { q: "縄文時代と弥生時代、より古い時代はどっち？", left: "縄文時代", right: "弥生時代", ans: "LEFT", exp: "縄文時代のあとに稲作が伝わる弥生時代が続きます！" }
+            ]
+        };
+
+        function getQuizPoolByGenre(genre) {
+            if (!genre || genre === 'none') return [];
+            if (genre === 'all') {
+                return [
+                    ...QUIZ_BANK.food,
+                    ...QUIZ_BANK.japan,
+                    ...QUIZ_BANK.ent,
+                    ...QUIZ_BANK.history
+                ];
+            }
+            return QUIZ_BANK[genre] || QUIZ_BANK.food;
+        }
+
+        // ==========================================
+        // 3. ユーティリティ & テーマ切り替え
+        // ==========================================
+        function setCookie(name, value, days = 30) {
+            const d = new Date();
+            d.setTime(d.getTime() + (days * 24 * 60 * 60 * 1000));
+            const expires = "expires=" + d.toUTCString();
+            document.cookie = `${name}=${encodeURIComponent(value)};${expires};path=/;SameSite=Lax`;
+        }
+
+        function getCookie(name) {
+            const nameEQ = name + "=";
+            const ca = document.cookie.split(';');
+            for (let i = 0; i < ca.length; i++) {
+                let c = ca[i].trim();
+                if (c.indexOf(nameEQ) === 0) {
+                    return decodeURIComponent(c.substring(nameEQ.length, c.length));
+                }
+            }
+            return null;
+        }
+
+        let currentTheme = getCookie('trolley_theme') === 'light' ? 'light' : 'dark';
+
+        function applyThemeUI() {
+            const isLight = currentTheme === 'light';
+            if (isLight) {
+                document.body.classList.add('light-mode');
+            } else {
+                document.body.classList.remove('light-mode');
+            }
+
+            const iconName = isLight ? 'moon' : 'sun';
+            const labelText = isLight ? 'ダークモード' : 'ライトモード';
+
+            const adminIcon = document.getElementById('theme-icon');
+            const adminLabel = document.getElementById('theme-label');
+            if (adminIcon) adminIcon.setAttribute('data-lucide', iconName);
+            if (adminLabel) adminLabel.textContent = labelText;
+
+            const guestIcon = document.getElementById('guest-theme-icon');
+            const guestLabel = document.getElementById('guest-theme-label');
+            if (guestIcon) guestIcon.setAttribute('data-lucide', iconName);
+            if (guestLabel) guestLabel.textContent = labelText;
+
+            lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+            setCookie('trolley_theme', currentTheme, 365);
+            applyThemeUI();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function generateRoomId() {
+            const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+            let res = 'rm_';
+            for (let i = 0; i < 10; i++) {
+                res += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return res;
+        }
+
+        // ==========================================
+        // 4. トロッコゲームロジック（日程回答 ＋ 途中2択クイズ）
+        // ==========================================
+        let currentGamePoll = null;
+        let currentGameResponderName = null;
+        let currentGameResponderKey = null;
+        let gameStageList = []; // { type: 'date' | 'quiz', ... }
+        let currentStageIndex = 0;
+        let gameAnswers = {};
+        let quizCorrectCount = 0;
+        let quizTotalCount = 0;
+        let currentDirection = 'LEFT';
+        let isGuestModeFlag = false;
+        let pageOpenedAt = Date.now(); // リンクにアクセスした時刻（爆速ランキング用）
+
+        let trolleyAnimId = null;
+        let trackOffset = 0;
+        let isRushing = false;
+        let trolleyLeanX = -55;
+        let targetLeanX = -55;
+        let sparks = [];
+        let stageTimerInterval = null;
+        let stageTimeLeft = 100;
+
+        function spawnSparks(x, y, color, count = 18) {
+            for (let i = 0; i < count; i++) {
+                sparks.push({
+                    x,
+                    y,
+                    vx: (Math.random() - 0.5) * 12,
+                    vy: (Math.random() - 0.8) * 10,
+                    life: 1.0,
+                    color
+                });
+            }
+        }
+
+        function startTrackAnimation() {
+            const canvas = document.getElementById('trolley-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            function renderLoop() {
+                const modal = document.getElementById('trolley-game-modal');
+                if (modal.classList.contains('hidden')) {
+                    trolleyAnimId = null;
+                    return;
+                }
+
+                if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+                    canvas.width = canvas.clientWidth;
+                    canvas.height = canvas.clientHeight;
+                }
+
+                const w = canvas.width;
+                const h = canvas.height;
+                const currentStage = gameStageList[currentStageIndex];
+                const isQuiz = currentStage && currentStage.type === 'quiz';
+                const speed = isRushing ? 22 : (isQuiz ? 9 : 6.5);
+                trackOffset = (trackOffset + speed) % 40;
+
+                trolleyLeanX += (targetLeanX - trolleyLeanX) * 0.22;
+                const cart = document.getElementById('trolley-cart');
+                if (cart && !isRushing) {
+                    const tilt = (targetLeanX - trolleyLeanX) * 0.16;
+                    cart.style.transform = `translate(calc(-50% + ${trolleyLeanX}px), 0px) rotate(${tilt}deg)`;
+                }
+
+                // 洞窟背景グラデーション（クイズ時はパープル系に変化！）
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+                if (isQuiz) {
+                    bgGrad.addColorStop(0, '#090218');
+                    bgGrad.addColorStop(0.45, '#2e1065');
+                    bgGrad.addColorStop(1, '#1e1b4b');
+                } else {
+                    bgGrad.addColorStop(0, '#020617');
+                    bgGrad.addColorStop(0.45, '#0f172a');
+                    bgGrad.addColorStop(1, '#1e1b4b');
+                }
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // 壁面スピードライト
+                for (let i = 0; i < 6; i++) {
+                    const progress = ((i * 40 + trackOffset) % 240) / 240;
+                    const y = h * 0.25 + Math.pow(progress, 1.8) * (h * 0.75);
+                    const spread = 60 + Math.pow(progress, 1.5) * (w * 0.48);
+                    const radius = 2 + progress * 6;
+
+                    ctx.fillStyle = isQuiz
+                        ? `rgba(216, 180, 254, ${progress * 0.85})`
+                        : `rgba(251, 191, 36, ${progress * 0.8})`;
+                    ctx.beginPath();
+                    ctx.arc(w / 2 - spread, y, radius, 0, Math.PI * 2);
+                    ctx.arc(w / 2 + spread, y, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Y字分岐レール
+                const vanishY = h * 0.28;
+                const splitY = h * 0.62;
+                const leftTopX = w * 0.26;
+                const rightTopX = w * 0.74;
+                const centerBotX = w * 0.5;
+
+                // 枕木
+                ctx.strokeStyle = isQuiz ? '#3b0764' : '#451a03';
+                for (let i = 0; i < 8; i++) {
+                    const p = ((i * 30 + trackOffset) % 240) / 240;
+                    const y = vanishY + Math.pow(p, 1.6) * (h - vanishY);
+                    ctx.lineWidth = 2 + p * 6;
+
+                    if (y > splitY) {
+                        const halfW = 25 + p * 45;
+                        ctx.beginPath();
+                        ctx.moveTo(centerBotX - halfW, y);
+                        ctx.lineTo(centerBotX + halfW, y);
+                        ctx.stroke();
+                    } else {
+                        const ratio = (y - vanishY) / (splitY - vanishY);
+                        const lx = leftTopX + (centerBotX - leftTopX) * ratio;
+                        const rx = rightTopX + (centerBotX - rightTopX) * ratio;
+                        const halfW = 14 + ratio * 18;
+
+                        ctx.beginPath();
+                        ctx.moveTo(lx - halfW, y);
+                        ctx.lineTo(lx + halfW, y);
+                        ctx.moveTo(rx - halfW, y);
+                        ctx.lineTo(rx + halfW, y);
+                        ctx.stroke();
+                    }
+                }
+
+                // レール本体
+                function drawBranchRail(topX, isSelected) {
+                    ctx.strokeStyle = isSelected ? '#fde047' : '#64748b';
+                    ctx.lineWidth = isSelected ? 4.5 : 2.5;
+                    if (isSelected) {
+                        ctx.shadowColor = '#f59e0b';
+                        ctx.shadowBlur = 14;
+                    } else {
+                        ctx.shadowBlur = 0;
+                    }
+
+                    ctx.beginPath();
+                    ctx.moveTo(topX - 12, vanishY);
+                    ctx.lineTo(centerBotX - 28, splitY);
+                    ctx.lineTo(centerBotX - 55, h);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(topX + 12, vanishY);
+                    ctx.lineTo(centerBotX + 28, splitY);
+                    ctx.lineTo(centerBotX + 55, h);
+                    ctx.stroke();
+
+                    ctx.shadowBlur = 0;
+                }
+
+                if (currentDirection === 'LEFT') {
+                    drawBranchRail(rightTopX, false);
+                    drawBranchRail(leftTopX, true);
+                } else {
+                    drawBranchRail(leftTopX, false);
+                    drawBranchRail(rightTopX, true);
+                }
+
+                // 車輪の火花パーティクル
+                if (Math.random() < 0.45) {
+                    sparks.push({
+                        x: centerBotX + trolleyLeanX + (Math.random() - 0.5) * 40,
+                        y: h - 18,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: -Math.random() * 3,
+                        life: 0.7,
+                        color: '#fde047'
+                    });
+                }
+
+                for (let i = sparks.length - 1; i >= 0; i--) {
+                    const s = sparks[i];
+                    s.x += s.vx;
+                    s.y += s.vy;
+                    s.vy += 0.3;
+                    s.life -= 0.04;
+                    if (s.life <= 0) {
+                        sparks.splice(i, 1);
+                        continue;
+                    }
+                    ctx.fillStyle = s.color;
+                    ctx.globalAlpha = Math.max(0, s.life);
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                trolleyAnimId = requestAnimationFrame(renderLoop);
+            }
+
+            if (!trolleyAnimId) {
+                trolleyAnimId = requestAnimationFrame(renderLoop);
+            }
+        }
+
+        function buildGameStageSequence(poll) {
+            const candidates = poll.candidates || [];
+            const genre = poll.quizGenre || 'none';
+            const pool = [...getQuizPoolByGenre(genre)];
+
+            // クイズをシャッフル
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+
+            const stages = [];
+            let quizCursor = 0;
+
+            candidates.forEach((cand, idx) => {
+                stages.push({
+                    type: 'date',
+                    candId: cand.id,
+                    datetime: cand.datetime,
+                    dateNum: idx + 1,
+                    dateTotal: candidates.length
+                });
+
+                // 2回に1回（偶数ステージの後、最後以外）に2択雑学クイズを挿入！
+                if (pool.length > 0 && (idx + 1) % 2 === 0 && idx < candidates.length - 1) {
+                    const rawQ = pool[quizCursor % pool.length];
+                    quizCursor++;
+                    // 左右の選択肢をランダムに入れ替え
+                    const swap = Math.random() < 0.5;
+                    stages.push({
+                        type: 'quiz',
+                        question: rawQ.q,
+                        leftText: swap ? rawQ.right : rawQ.left,
+                        rightText: swap ? rawQ.left : rawQ.right,
+                        correctSide: swap ? (rawQ.ans === 'LEFT' ? 'RIGHT' : 'LEFT') : rawQ.ans,
+                        explanation: rawQ.exp
+                    });
+                }
+            });
+
+            // もし候補日が1〜2個だけでもクイズが有効なら1問挟む
+            if (pool.length > 0 && quizCursor === 0 && candidates.length >= 1) {
+                const rawQ = pool[0];
+                const swap = Math.random() < 0.5;
+                stages.splice(1, 0, {
+                    type: 'quiz',
+                    question: rawQ.q,
+                    leftText: swap ? rawQ.right : rawQ.left,
+                    rightText: swap ? rawQ.left : rawQ.right,
+                    correctSide: swap ? (rawQ.ans === 'LEFT' ? 'RIGHT' : 'LEFT') : rawQ.ans,
+                    explanation: rawQ.exp
+                });
+            }
+
+            return stages;
+        }
+
+        function startStageTimer() {
+            clearInterval(stageTimerInterval);
+            stageTimeLeft = 100;
+            const bar = document.getElementById('trolley-timer-bar');
+            if (bar) bar.style.width = '100%';
+
+            stageTimerInterval = setInterval(() => {
+                if (isRushing) return;
+                stageTimeLeft -= 1.2;
+                if (stageTimeLeft < 12) stageTimeLeft = 12; // 演出用ゲージ（時間切れ強制終了はせず緊迫感演出）
+                if (bar) bar.style.width = `${stageTimeLeft}%`;
+            }, 120);
+        }
+
+        function startTrolleyGame(poll, responderName, isGuest) {
+            currentGamePoll = poll;
+            currentGameResponderName = responderName;
+            currentGameResponderKey = `guest_${responderName}`;
+            gameStageList = buildGameStageSequence(poll);
+            currentStageIndex = 0;
+            gameAnswers = {};
+            quizCorrectCount = 0;
+            quizTotalCount = gameStageList.filter(s => s.type === 'quiz').length;
+            isGuestModeFlag = isGuest;
+            isRushing = false;
+            sparks = [];
+
+            document.getElementById('trolley-responder-name').textContent = `プレイヤー: ${responderName}`;
+            const comboEl = document.getElementById('trolley-quiz-combo');
+            if (quizTotalCount > 0) {
+                comboEl.textContent = `雑学正解: 0 / ${quizTotalCount}`;
+                comboEl.classList.remove('hidden');
+            } else {
+                comboEl.classList.add('hidden');
+            }
+
+            document.getElementById('trolley-game-modal').classList.remove('hidden');
+
+            renderTrolleyStage();
+            startTrackAnimation();
+        }
+
+        function renderTrolleyStage() {
+            if (currentStageIndex >= gameStageList.length) {
+                clearInterval(stageTimerInterval);
+                finishTrolleyGame();
+                return;
+            }
+
+            isRushing = false;
+            const stage = gameStageList[currentStageIndex];
+            const cart = document.getElementById('trolley-cart');
+            const rushOverlay = document.getElementById('trolley-rush-overlay');
+            const rushSub = document.getElementById('trolley-rush-sub');
+            const qBox = document.getElementById('trolley-question-box');
+            const modePill = document.getElementById('trolley-mode-pill');
+
+            if (cart) {
+                cart.style.opacity = '1';
+                cart.style.bottom = '12px';
+            }
+            if (rushOverlay) {
+                rushOverlay.style.opacity = '0';
+                rushOverlay.className = 'absolute inset-0 bg-amber-400/20 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center opacity-0 pointer-events-none transition-opacity duration-200 z-30';
+            }
+            if (rushSub) rushSub.classList.add('hidden');
+
+            if (stage.type === 'quiz') {
+                // 2択雑学クイズモードの見た目
+                modePill.textContent = '⚡ ボーナス雑学クイズ！';
+                modePill.className = 'font-game text-xs sm:text-sm bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-1 rounded-full shadow';
+                qBox.className = 'w-full bg-gradient-to-r from-purple-950 via-indigo-950 to-purple-950 border-2 border-purple-400 rounded-2xl p-3 text-center mb-3 z-20 shadow-xl';
+
+                document.getElementById('trolley-stage-badge').textContent = `BONUS QUIZ! 2択トロッコクイズ`;
+                document.getElementById('trolley-candidate-title').textContent = stage.question;
+
+                document.getElementById('sign-left-main').textContent = stage.leftText;
+                document.getElementById('sign-left-sub').textContent = 'こっちが正解！';
+                document.getElementById('sign-right-main').textContent = stage.rightText;
+                document.getElementById('sign-right-sub').textContent = 'こっちが正解！';
+
+                document.getElementById('btn-left-label').textContent = `左：${stage.leftText}`;
+                document.getElementById('btn-right-label').textContent = `右：${stage.rightText}`;
+            } else {
+                // 通常の日程回答モードの見た目
+                modePill.textContent = '🚂 トロッコ日程アドベンチャー';
+                modePill.className = 'font-game text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 px-3 py-1 rounded-full shadow';
+                qBox.className = 'w-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-2 border-amber-400/80 rounded-2xl p-3 text-center mb-3 z-20 shadow-xl';
+
+                document.getElementById('trolley-stage-badge').textContent = `日程 STAGE ${stage.dateNum} / ${stage.dateTotal}`;
+                document.getElementById('trolley-candidate-title').textContent = stage.datetime;
+
+                document.getElementById('sign-left-main').textContent = '◯';
+                document.getElementById('sign-left-sub').textContent = '参加できる！';
+                document.getElementById('sign-right-main').textContent = '×';
+                document.getElementById('sign-right-sub').textContent = '参加できない';
+
+                document.getElementById('btn-left-label').textContent = '左へ進む！ (◯)';
+                document.getElementById('btn-right-label').textContent = '右へ進む！ (×)';
+            }
+
+            const dotsContainer = document.getElementById('trolley-progress-dots');
+            dotsContainer.innerHTML = gameStageList.map((st, i) => {
+                const isQuizDot = st.type === 'quiz';
+                if (i === currentStageIndex) {
+                    return `<div class="w-3.5 h-3.5 rounded-full ${isQuizDot ? 'bg-purple-400' : 'bg-amber-400'} animate-ping"></div>`;
+                }
+                if (i < currentStageIndex) {
+                    return `<div class="w-3 h-3 rounded-full ${isQuizDot ? 'bg-purple-500' : 'bg-amber-500'}"></div>`;
+                }
+                return `<div class="w-3 h-3 rounded-full border ${isQuizDot ? 'border-purple-500/60 bg-purple-950' : 'border-slate-700 bg-slate-800'}"></div>`;
+            }).join('');
+
+            setTrolleyDirection('LEFT');
+            startStageTimer();
+        }
+
+        function setTrolleyDirection(side) {
+            if (isRushing) return;
+            currentDirection = side;
+            const stage = gameStageList[currentStageIndex];
+            const isQuiz = stage && stage.type === 'quiz';
+            const dirText = document.getElementById('trolley-direction-text');
+            const signLeft = document.getElementById('sign-left');
+            const signRight = document.getElementById('sign-right');
+
+            if (side === 'LEFT') {
+                targetLeanX = -55;
+                dirText.textContent = isQuiz ? '◀ 左の答えを選択中' : '◀ 左レール (◯) 選択中';
+                signLeft.classList.add('glow-green', 'scale-105', 'ring-4', 'ring-yellow-300');
+                signRight.classList.remove('glow-red', 'scale-105', 'ring-4', 'ring-yellow-300');
+            } else {
+                targetLeanX = 55;
+                dirText.textContent = isQuiz ? '右の答えを選択中 ▶' : '右レール (×) 選択中 ▶';
+                signRight.classList.add('glow-red', 'scale-105', 'ring-4', 'ring-yellow-300');
+                signLeft.classList.remove('glow-green', 'scale-105', 'ring-4', 'ring-yellow-300');
+            }
+        }
+
+        function chooseTrolleyOption(side) {
+            if (isRushing) return;
+            setTrolleyDirection(side);
+            isRushing = true;
+
+            const stage = gameStageList[currentStageIndex];
+            const cart = document.getElementById('trolley-cart');
+            const rushOverlay = document.getElementById('trolley-rush-overlay');
+            const rushText = document.getElementById('trolley-rush-text');
+            const rushSub = document.getElementById('trolley-rush-sub');
+            const gameScreen = document.getElementById('trolley-game-screen');
+
+            const canvas = document.getElementById('trolley-canvas');
+            if (canvas) {
+                spawnSparks(canvas.width / 2 + (side === 'LEFT' ? -60 : 60), canvas.height * 0.5, '#fde047', 25);
+            }
+
+            if (stage.type === 'quiz') {
+                const isCorrect = side === stage.correctSide;
+                if (isCorrect) {
+                    quizCorrectCount++;
+                    document.getElementById('trolley-quiz-combo').textContent = `雑学正解: ${quizCorrectCount} / ${quizTotalCount}`;
+                    if (rushOverlay) {
+                        rushOverlay.className = 'absolute inset-0 bg-emerald-500/35 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center opacity-100 pointer-events-none transition-opacity duration-200 z-30';
+                    }
+                    if (rushText) {
+                        rushText.textContent = '⭕ 大正解！！突破！';
+                        rushText.className = 'font-game text-2xl sm:text-4xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider';
+                    }
+                } else {
+                    // 不正解時：画面シェイク＆火花
+                    if (gameScreen) {
+                        gameScreen.classList.remove('animate-shake');
+                        void gameScreen.offsetWidth;
+                        gameScreen.classList.add('animate-shake');
+                    }
+                    if (canvas) {
+                        spawnSparks(canvas.width / 2, canvas.height * 0.5, '#f43f5e', 35);
+                    }
+                    if (rushOverlay) {
+                        rushOverlay.className = 'absolute inset-0 bg-rose-600/45 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center opacity-100 pointer-events-none transition-opacity duration-200 z-30';
+                    }
+                    if (rushText) {
+                        rushText.textContent = '💥 不正解…ガタゴト！！';
+                        rushText.className = 'font-game text-2xl sm:text-3xl text-rose-200 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider';
+                    }
+                }
+
+                if (rushSub) {
+                    rushSub.textContent = `解説：${stage.explanation}`;
+                    rushSub.classList.remove('hidden');
+                }
+
+                if (cart) {
+                    const destX = side === 'LEFT' ? -110 : 110;
+                    cart.style.transform = `translate(calc(-50% + ${destX}px), -140px) scale(0.35)`;
+                    cart.style.opacity = '0';
+                }
+
+                setTimeout(() => {
+                    currentStageIndex++;
+                    renderTrolleyStage();
+                }, 1350);
+            } else {
+                // 日程回答ステージ
+                const ansVal = side === 'LEFT' ? 'O' : 'X';
+                gameAnswers[stage.candId] = ansVal;
+
+                if (rushText) {
+                    rushText.textContent = ansVal === 'O' ? '左（◯）へ突入！！' : '右（×）へ突入！！';
+                    rushText.className = 'font-game text-2xl sm:text-4xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider';
+                }
+                if (rushOverlay) rushOverlay.style.opacity = '1';
+
+                if (cart) {
+                    const destX = side === 'LEFT' ? -110 : 110;
+                    cart.style.transform = `translate(calc(-50% + ${destX}px), -140px) scale(0.35)`;
+                    cart.style.opacity = '0';
+                }
+
+                setTimeout(() => {
+                    currentStageIndex++;
+                    renderTrolleyStage();
+                }, 520);
+            }
+        }
+
+        function confirmCurrentDirection() {
+            chooseTrolleyOption(currentDirection);
+        }
+
+        // 回答者の参加状況に応じた称号を生成
+        function evaluateResponderPersona(oCount, totalCount) {
+            if (totalCount === 0) {
+                return {
+                    icon: '🚂',
+                    title: 'トロッコ冒険者',
+                    desc: '回答ありがとうございました！',
+                    cardClass: 'bg-amber-500/15 border-amber-400 text-amber-300'
+                };
+            }
+            const rate = oCount / totalCount;
+            if (oCount === totalCount) {
+                return {
+                    icon: '👑',
+                    title: '神対応の皆勤賞マスター',
+                    desc: '全日程◯！いつでも出られる神メンバー、本当に助かります！幹事が泣いて喜びます！',
+                    cardClass: 'bg-gradient-to-br from-amber-500/25 to-emerald-500/20 border-amber-400 text-amber-300'
+                };
+            }
+            if (rate >= 0.7) {
+                return {
+                    icon: '✨',
+                    title: 'フットワーク軽すぎマン',
+                    desc: `参加率${Math.round(rate * 100)}%！かなり予定を合わせてくれる優良メンバー！助かります！`,
+                    cardClass: 'bg-emerald-500/15 border-emerald-400 text-emerald-300'
+                };
+            }
+            if (oCount > 0) {
+                return {
+                    icon: '📅',
+                    title: 'ピンポイント参戦勢',
+                    desc: `参加率${Math.round(rate * 100)}%！忙しい合間を縫って参戦！この日に決まることを祈ろう！`,
+                    cardClass: 'bg-indigo-500/15 border-indigo-400 text-indigo-300'
+                };
+            }
+            return {
+                icon: '🔥',
+                title: '多忙を極める伝説のVIP',
+                desc: 'どこも出られないだと…！？じゃあいつなら空いてるんだ！！（次回はぜひ空けてね！）',
+                cardClass: 'bg-rose-500/20 border-rose-400 text-rose-300'
+            };
+        }
+
+        async function finishTrolleyGame() {
+            if (!currentGamePoll || !currentGameResponderKey) return;
+
+            const candidates = currentGamePoll.candidates || [];
+            const oCount = candidates.filter(c => gameAnswers[c.id] === 'O').length;
+            const totalCount = candidates.length;
+
+            // リンクにアクセスした時刻（初回アクセス時はpageOpenedAt、再回答時は元の時刻を維持）
+            const existingResponses = currentGamePoll.responses || {};
+            const prevResp = existingResponses[currentGameResponderKey] || {};
+            const accessTimestamp = prevResp._accessedAt || pageOpenedAt;
+
+            const payload = {
+                ...gameAnswers,
+                _name: currentGameResponderName,
+                _accessedAt: accessTimestamp,
+                _submittedAt: Date.now(),
+                _oCount: oCount,
+                _totalCount: totalCount,
+                _quizCorrect: quizCorrectCount,
+                _quizTotal: quizTotalCount
+            };
+
+            const updatedResponses = {
+                ...existingResponses,
+                [currentGameResponderKey]: payload
+            };
+
+            await setDoc(getRoomDoc('polls', currentGamePoll.id), {
+                responses: updatedResponses
+            }, { merge: true });
+
+            closeTrolleyGameModal();
+
+            if (isGuestModeFlag) {
+                document.getElementById('guest-step-name').classList.add('hidden');
+                document.getElementById('guest-result-name').textContent = currentGameResponderName;
+
+                // 称号表示
+                const persona = evaluateResponderPersona(oCount, totalCount);
+                const personaCard = document.getElementById('guest-persona-card');
+                personaCard.className = `rounded-2xl p-4 border-2 space-y-1.5 shadow-lg ${persona.cardClass}`;
+                document.getElementById('guest-persona-icon').textContent = persona.icon;
+                document.getElementById('guest-persona-title').textContent = persona.title;
+                document.getElementById('guest-persona-desc').textContent = persona.desc;
+
+                // クイズ成績表示
+                const quizBox = document.getElementById('guest-quiz-score-box');
+                if (quizTotalCount > 0) {
+                    const qRate = Math.round((quizCorrectCount / quizTotalCount) * 100);
+                    document.getElementById('guest-quiz-score-text').textContent = `${quizCorrectCount} / ${quizTotalCount} 問正解 (${qRate}%)`;
+                    quizBox.classList.remove('hidden');
+                } else {
+                    quizBox.classList.add('hidden');
+                }
+
+                const resultListEl = document.getElementById('guest-result-list');
+                resultListEl.innerHTML = candidates.map(c => {
+                    const ans = gameAnswers[c.id];
+                    const badge = ans === 'O' 
+                        ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-black">◯ 参加可能</span>'
+                        : '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 font-black">× 不可</span>';
+                    return `
+                        <div class="flex items-center justify-between p-2 rounded-xl bg-slate-900 border border-slate-800">
+                            <span class="font-bold text-slate-200">${escapeHtml(c.datetime)}</span>
+                            ${badge}
+                        </div>
+                    `;
+                }).join('');
+
+                document.getElementById('guest-step-result').classList.remove('hidden');
+                lucide.createIcons();
+            }
+        }
+
+        function closeTrolleyGameModal() {
+            clearInterval(stageTimerInterval);
+            document.getElementById('trolley-game-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 5. ランキング生成ヘルパー（爆速アクセス / 参加率 / 雑学正解率）
+        // ==========================================
+        function buildRankingsHtml(poll) {
+            const responses = poll.responses || {};
+            const candidates = poll.candidates || [];
+            const keys = Object.keys(responses);
+
+            if (keys.length === 0) return '';
+
+            const players = keys.map(k => {
+                const r = responses[k] || {};
+                const name = r._name || (k.startsWith('guest_') ? k.replace('guest_', '') : '回答者');
+                const oCount = typeof r._oCount === 'number'
+                    ? r._oCount
+                    : candidates.filter(c => r[c.id] === 'O').length;
+                const total = candidates.length || 1;
+                const joinRate = Math.round((oCount / total) * 100);
+                const accessedAt = r._accessedAt || r._submittedAt || Number.MAX_SAFE_INTEGER;
+                const quizCorrect = typeof r._quizCorrect === 'number' ? r._quizCorrect : 0;
+                const quizTotal = typeof r._quizTotal === 'number' ? r._quizTotal : 0;
+                const quizRate = quizTotal > 0 ? Math.round((quizCorrect / quizTotal) * 100) : -1;
+
+                return { name, oCount, total, joinRate, accessedAt, quizCorrect, quizTotal, quizRate };
+            });
+
+            // 1. リンクにアクセスした順番ランキング（早い順）
+            const speedRank = [...players]
+                .filter(p => p.accessedAt < Number.MAX_SAFE_INTEGER)
+                .sort((a, b) => a.accessedAt - b.accessedAt)
+                .slice(0, 3);
+
+            // 2. 参加率高い人ランキング
+            const joinRank = [...players]
+                .sort((a, b) => b.joinRate - a.joinRate || a.accessedAt - b.accessedAt)
+                .slice(0, 3);
+
+            // 3. 雑学正解率ランキング
+            const quizPlayers = players.filter(p => p.quizTotal > 0);
+            const quizRank = [...quizPlayers]
+                .sort((a, b) => b.quizRate - a.quizRate || b.quizCorrect - a.quizCorrect)
+                .slice(0, 3);
+
+            const medals = ['🥇', '🥈', '🥉'];
+
+            function formatAccessTime(ts) {
+                const d = new Date(ts);
+                return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            }
+
+            return `
+                <div class="pt-2 space-y-2">
+                    <div class="text-xs font-game text-amber-400 flex items-center gap-1.5">
+                        <i data-lucide="award" class="w-4 h-4"></i> トロッコプレイヤーランキング TOP3
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-${quizRank.length > 0 ? '3' : '2'} gap-2.5 text-xs">
+                        <!-- 爆速アクセス順 -->
+                        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+                            <div class="font-game text-[11px] text-sky-400 border-b border-slate-800 pb-1">⚡ 爆速アクセス順</div>
+                            ${speedRank.length > 0 ? speedRank.map((p, i) => `
+                                <div class="flex items-center justify-between gap-1 text-[11px]">
+                                    <span class="font-bold text-slate-200 truncate">${medals[i]} ${escapeHtml(p.name)}</span>
+                                    <span class="text-slate-400 text-[10px] shrink-0">${formatAccessTime(p.accessedAt)}</span>
+                                </div>
+                            `).join('') : '<div class="text-[11px] text-slate-500">データなし</div>'}
+                        </div>
+
+                        <!-- 参加率ランキング -->
+                        <div class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+                            <div class="font-game text-[11px] text-emerald-400 border-b border-slate-800 pb-1">🔥 参加率（神対応）順</div>
+                            ${joinRank.map((p, i) => `
+                                <div class="flex items-center justify-between gap-1 text-[11px]">
+                                    <span class="font-bold text-slate-200 truncate">${medals[i]} ${escapeHtml(p.name)}</span>
+                                    <span class="text-emerald-400 font-black shrink-0">${p.joinRate}% (${p.oCount}/${p.total})</span>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <!-- 雑学正解率ランキング（クイズありの時のみ表示） -->
+                        ${quizRank.length > 0 ? `
+                            <div class="bg-slate-950/70 border border-purple-500/30 rounded-2xl p-3 space-y-1.5">
+                                <div class="font-game text-[11px] text-purple-300 border-b border-slate-800 pb-1">🧠 雑学クイズ王</div>
+                                ${quizRank.map((p, i) => `
+                                    <div class="flex items-center justify-between gap-1 text-[11px]">
+                                        <span class="font-bold text-slate-200 truncate">${medals[i]} ${escapeHtml(p.name)}</span>
+                                        <span class="text-amber-400 font-black shrink-0">${p.quizRate}% (${p.quizCorrect}/${p.quizTotal})</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // 6. ゲスト（回答者 & 確定リザルト）ページ処理
+        // ==========================================
+        let guestTargetPoll = null;
+
+        async function loadGuestEvent(pollId) {
+            const loadingEl = document.getElementById('guest-loading');
+            const errorEl = document.getElementById('guest-error');
+            const nameStepEl = document.getElementById('guest-step-name');
+
+            try {
+                const docRef = getRoomDoc('polls', pollId);
+                const docSnap = await getDoc(docRef);
+
+                loadingEl.classList.add('hidden');
+
+                if (!docSnap.exists()) {
+                    errorEl.classList.remove('hidden');
+                    lucide.createIcons();
+                    return;
+                }
+
+                const pollData = { id: docSnap.id, ...docSnap.data() };
+                guestTargetPoll = pollData;
+
+                // 日程確定済みの場合はゲームリザルト画面を表示
+                if (pollData.isDetermined) {
+                    renderConfirmedResultScreen(pollData);
+                    return;
+                }
+
+                if (pollData.organizerName) {
+                    const orgEl = document.getElementById('guest-organizer-label');
+                    orgEl.textContent = `幹事: ${pollData.organizerName}さん`;
+                    orgEl.classList.remove('hidden');
+                }
+
+                document.getElementById('guest-poll-title').textContent = pollData.title;
+                document.getElementById('guest-poll-deadline').textContent = pollData.deadline;
+
+                if (pollData.quizGenre && pollData.quizGenre !== 'none') {
+                    const qBadge = document.getElementById('guest-quiz-badge');
+                    qBadge.textContent = `途中クイズ: ${QUIZ_GENRE_LABELS[pollData.quizGenre] || '雑学'}`;
+                    qBadge.classList.remove('hidden');
+                }
+
+                if (pollData.note) {
+                    const noteEl = document.getElementById('guest-poll-note');
+                    noteEl.textContent = pollData.note;
+                    noteEl.classList.remove('hidden');
+                }
+
+                nameStepEl.classList.remove('hidden');
+                lucide.createIcons();
+            } catch (err) {
+                loadingEl.classList.add('hidden');
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        function renderConfirmedResultScreen(pollData) {
+            const confirmedEl = document.getElementById('guest-step-confirmed');
+            document.getElementById('confirmed-event-title').textContent = pollData.title;
+
+            if (pollData.organizerName) {
+                const orgLabel = document.getElementById('confirmed-organizer-label');
+                orgLabel.textContent = `幹事: ${pollData.organizerName}さん`;
+                orgLabel.classList.remove('hidden');
+            }
+
+            document.getElementById('confirmed-datetime-text').textContent = pollData.confirmedDatetime || '日程確定済み';
+
+            const candidates = pollData.candidates || [];
+            const targetCand = candidates.find(c => c.id === pollData.confirmedCandidateId)
+                || candidates.find(c => c.datetime === pollData.confirmedDatetime);
+            const targetCandId = targetCand ? targetCand.id : null;
+
+            const responses = pollData.responses || {};
+            const joinNames = [];
+            const absentNames = [];
+
+            Object.keys(responses).forEach(rKey => {
+                const resp = responses[rKey];
+                const name = resp?._name || (rKey.startsWith('guest_') ? rKey.replace('guest_', '') : 'メンバー');
+                if (targetCandId && resp[targetCandId] === 'O') {
+                    joinNames.push(name);
+                } else {
+                    absentNames.push(name);
+                }
+            });
+
+            document.getElementById('confirmed-join-count').textContent = `${joinNames.length}名`;
+
+            const joinListEl = document.getElementById('confirmed-join-list');
+            if (joinNames.length > 0) {
+                joinListEl.innerHTML = joinNames.map(name => `
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold text-xs">
+                        <i data-lucide="train-front" class="w-3.5 h-3.5 text-amber-400"></i>
+                        ${escapeHtml(name)}
+                    </span>
+                `).join('');
+            } else {
+                joinListEl.innerHTML = '<span class="text-xs text-slate-400">参加者データがありません</span>';
+            }
+
+            if (absentNames.length > 0) {
+                document.getElementById('confirmed-absent-box').classList.remove('hidden');
+                document.getElementById('confirmed-absent-list').textContent = absentNames.join('、');
+            }
+
+            const rankWrapper = document.getElementById('confirmed-rankings-wrapper');
+            if (rankWrapper) {
+                rankWrapper.innerHTML = buildRankingsHtml(pollData);
+            }
+
+            confirmedEl.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function startGuestTrolleyGame(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('guest-name-input').value.trim();
+            if (!nameInput || !guestTargetPoll) return;
+
+            setCookie('trolley_guest_name', nameInput, 90);
+            startTrolleyGame(guestTargetPoll, nameInput, true);
+        }
+
+        // ==========================================
+        // 7. 幹事メニュー（管理・集計）
+        // ==========================================
+        let polls = [];
+        let isSavingPoll = false;
+
+        let isPickerOpen = false;
+        let pickerYear = new Date().getFullYear();
+        let pickerMonth = new Date().getMonth();
+        let tempPickedDates = [];
+        let tempStartTime = '19:00';
+        let tempEndTime = '21:00';
+        let confirmedCandidates = [];
+
+        const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+        function initAdminListeners() {
+            onSnapshot(getRoomCollection('polls'), (snap) => {
+                polls = snap.docs
+                    .map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                renderPollsList();
+            });
+        }
+
+        function copyAdminUrl() {
+            const roomId = getActiveRoomId();
+            const adminUrl = `${window.location.origin}${window.location.pathname}?room=${roomId}`;
+            navigator.clipboard.writeText(adminUrl).then(() => {
+                alert(`あなた専用の幹事メニューURLをコピーしました！\nブックマーク等に保存してお使いください：\n\n${adminUrl}`);
+            }).catch(() => {
+                prompt("以下の幹事メニューURLをコピーして保存してください：", adminUrl);
+            });
+        }
+
+        function createNewRoom() {
+            if (!confirm('新しく別の幹事メニュー（空のルーム）を作成しますか？\n※現在の画面はURLを保存しておけばいつでも戻れます。')) return;
+            const newRoom = generateRoomId();
+            setCookie('trolley_admin_room', newRoom, 30);
+            window.location.href = `${window.location.pathname}?room=${newRoom}`;
+        }
+
+        function copyInviteUrl(pollId) {
+            const poll = polls.find(p => p.id === pollId);
+            const roomId = getActiveRoomId();
+            const baseUrl = window.location.origin + window.location.pathname;
+            const shareUrl = `${baseUrl}?room=${roomId}&event=${pollId}`;
+
+            const organizer = poll?.organizerName ? `${poll.organizerName}さん` : '幹事';
+            const title = poll?.title || 'イベント';
+            const inviteText = `🚂 ${organizer}から「${title}」のトロッコゲームが届きました！\n参加できる日程のレールを選んで出発しよう👇\n${shareUrl}`;
+
+            navigator.clipboard.writeText(inviteText).then(() => {
+                alert(`招待メッセージとURLをコピーしました！LINE等にそのまま貼り付けて共有してください：\n\n${inviteText}`);
+            }).catch(() => {
+                prompt("以下の招待メッセージをコピーして共有してください：", inviteText);
+            });
+        }
+
+        function copyResultShareText(pollId) {
+            const poll = polls.find(p => p.id === pollId);
+            if (!poll) return;
+
+            const roomId = getActiveRoomId();
+            const shareUrl = `${window.location.origin}${window.location.pathname}?room=${roomId}&event=${poll.id}`;
+            const organizer = poll.organizerName ? `${poll.organizerName}さん主催` : '';
+            const responses = poll.responses || {};
+            const candidates = poll.candidates || [];
+
+            const targetCand = candidates.find(c => c.id === poll.confirmedCandidateId)
+                || candidates.find(c => c.datetime === poll.confirmedDatetime);
+            const targetCandId = targetCand ? targetCand.id : null;
+
+            const joinNames = [];
+            Object.keys(responses).forEach(rKey => {
+                const resp = responses[rKey];
+                if (targetCandId && resp[targetCandId] === 'O') {
+                    joinNames.push(resolveResponderName(rKey, resp));
+                }
+            });
+
+            const membersText = joinNames.length > 0 ? joinNames.join('、') : '集計中';
+            const resultText = [
+                `🎉【日程確定！トロッコリザルト】`,
+                `■ イベント：${poll.title}${organizer ? `（${organizer}）` : ''}`,
+                `■ 開催日時：${poll.confirmedDatetime || '確定済み'}`,
+                `■ 参加メンバー（${joinNames.length}名）：${membersText}`,
+                ``,
+                `▼ リザルト＆ランキング画面はこちら`,
+                shareUrl
+            ].join('\n');
+
+            navigator.clipboard.writeText(resultText).then(() => {
+                alert(`確定リザルトの案内文をコピーしました！\nチャットに貼り付けると開催日時と参加者が一目で伝わります：\n\n${resultText}`);
+            }).catch(() => {
+                prompt("以下の確定リザルト文面をコピーして共有してください：", resultText);
+            });
+        }
+
+        async function deletePoll(pollId) {
+            const poll = polls.find(p => p.id === pollId);
+            if (!poll) return;
+
+            if (!confirm(`「${poll.title}」を削除してもよろしいですか？\n（集まった回答データもすべて削除されます）`)) {
+                return;
+            }
+
+            try {
+                await deleteDoc(getRoomDoc('polls', pollId));
+            } catch (err) {
+                alert('削除に失敗しました: ' + err.message);
+            }
+        }
+
+        function resolveResponderName(key, respObj) {
+            if (respObj && respObj._name) return respObj._name;
+            if (key.startsWith('guest_')) return key.replace('guest_', '');
+            return '回答者';
+        }
+
+        function renderPollsList() {
+            const container = document.getElementById('polls-list-wrapper');
+            container.innerHTML = '';
+
+            const activePollsCount = polls.filter(p => !p.isDetermined).length;
+            document.getElementById('badge-active-polls').textContent = activePollsCount;
+
+            if (polls.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-900 rounded-3xl p-8 border border-slate-800 text-center space-y-3">
+                        <i data-lucide="train-front" class="w-12 h-12 text-amber-500/40 mx-auto"></i>
+                        <p class="text-slate-400 font-bold text-sm">現在、進行中のトロッコ日程調整はありません</p>
+                        <button onclick="openCreatePollModal()" class="px-4 py-2 bg-amber-500 text-slate-950 font-game rounded-xl text-xs">
+                            新しい調整を作成する
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const roomId = getActiveRoomId();
+
+            polls.forEach(poll => {
+                const card = document.createElement('div');
+                card.className = `bg-slate-900 rounded-3xl p-5 border ${poll.isDetermined ? 'border-emerald-500/40' : 'border-amber-500/40 shadow-2xl shadow-amber-500/5'} space-y-4`;
+
+                const candidates = poll.candidates || [];
+                const responses = poll.responses || {};
+                const responderKeys = Object.keys(responses);
+                const responseCount = responderKeys.length;
+
+                let maxScore = -1;
+                let bestCandId = null;
+
+                const candidateStats = candidates.map(c => {
+                    let oCount = 0;
+                    let xCount = 0;
+                    const oNames = [];
+                    const xNames = [];
+
+                    responderKeys.forEach(rKey => {
+                        const resp = responses[rKey];
+                        const rName = resolveResponderName(rKey, resp);
+                        if (resp[c.id] === 'O') {
+                            oCount++;
+                            oNames.push(rName);
+                        } else if (resp[c.id] === 'X') {
+                            xCount++;
+                            xNames.push(rName);
+                        }
+                    });
+                    const score = oCount * 2;
+                    if (score > maxScore && (oCount + xCount > 0)) {
+                        maxScore = score;
+                        bestCandId = c.id;
+                    }
+                    return { ...c, oCount, xCount, oNames, xNames, score };
+                });
+
+                const shareUrl = `${window.location.origin + window.location.pathname}?room=${roomId}&event=${poll.id}`;
+                const quizLabel = poll.quizGenre && poll.quizGenre !== 'none'
+                    ? (QUIZ_GENRE_LABELS[poll.quizGenre] || '雑学クイズあり')
+                    : null;
+
+                card.innerHTML = `
+                    <!-- カード上部ヘッダー -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                ${poll.isDetermined ? 
+                                    '<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-black px-2.5 py-0.5 rounded-full">🎉 日程確定済み</span>' : 
+                                    '<span class="bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] font-black px-2.5 py-0.5 rounded-full">トロッコ受付中</span>'
+                                }
+                                ${quizLabel ? `<span class="bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full">${quizLabel}</span>` : ''}
+                                <h3 class="font-game text-base sm:text-lg text-slate-100">${escapeHtml(poll.title)}</h3>
+                            </div>
+                            <div class="flex items-center gap-3 text-xs text-slate-400 mt-1 font-bold flex-wrap">
+                                ${poll.organizerName ? `<span class="text-amber-300/90">幹事: ${escapeHtml(poll.organizerName)}</span>` : ''}
+                                <span><i data-lucide="clock" class="w-3.5 h-3.5 inline"></i> 締切: ${poll.deadline}</span>
+                                <span class="text-emerald-400">回答人数: ${responseCount}名</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            ${!poll.isDetermined ? `
+                                <button onclick="copyInviteUrl('${poll.id}')" class="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl text-xs transition-all">
+                                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                                    <span>招待文＆URLコピー</span>
+                                </button>
+                            ` : `
+                                <button onclick="copyResultShareText('${poll.id}')" class="flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-game rounded-xl text-xs shadow-lg shadow-amber-500/20 transition-all">
+                                    <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
+                                    <span>確定リザルトを共有コピー</span>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+
+                    <!-- URLバー -->
+                    <div class="bg-slate-950/90 p-2.5 rounded-xl border ${poll.isDetermined ? 'border-amber-500/30' : 'border-emerald-500/30'} flex items-center gap-2">
+                        <span class="text-[11px] font-bold ${poll.isDetermined ? 'text-amber-400' : 'text-emerald-400'} shrink-0">
+                            ${poll.isDetermined ? 'リザルトURL:' : '回答用URL:'}
+                        </span>
+                        <input type="text" readonly value="${shareUrl}" onclick="this.select()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 font-mono select-all focus:outline-none">
+                        <button onclick="${poll.isDetermined ? `copyResultShareText('${poll.id}')` : `copyInviteUrl('${poll.id}')`}" class="px-3 py-1.5 ${poll.isDetermined ? 'bg-amber-500 hover:bg-amber-400' : 'bg-emerald-500 hover:bg-emerald-400'} text-slate-950 font-bold rounded-lg text-xs shrink-0 transition-all">
+                            コピー
+                        </button>
+                    </div>
+
+                    ${poll.note ? `<p class="text-xs text-slate-300 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">${escapeHtml(poll.note)}</p>` : ''}
+
+                    <!-- トロッコ候補日 スコア集計テーブル -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="text-slate-400 font-bold border-b border-slate-800 bg-slate-950/40">
+                                    <th class="p-2.5">候補日時 (ステージ)</th>
+                                    <th class="p-2.5 text-center w-16 text-emerald-400">◯ 参加</th>
+                                    <th class="p-2.5 text-center w-16 text-rose-400">× 不可</th>
+                                    <th class="p-2.5">回答メンバー内訳</th>
+                                    <th class="p-2.5 text-right">確定アクション</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800/60">
+                                ${candidateStats.map((st, idx) => {
+                                    const isBest = st.id === bestCandId && !poll.isDetermined;
+                                    const isConfirmedRow = poll.isDetermined && (st.id === poll.confirmedCandidateId || st.datetime === poll.confirmedDatetime);
+                                    return `
+                                        <tr class="${isConfirmedRow ? 'bg-emerald-500/15 font-bold' : isBest ? 'bg-amber-500/10 font-bold' : ''}">
+                                            <td class="p-2.5 text-slate-200 font-bold">
+                                                <div class="flex items-center gap-2 flex-wrap">
+                                                    <span class="text-[10px] text-amber-400/80 font-game">STAGE ${idx + 1}</span>
+                                                    <span>${escapeHtml(st.datetime)}</span>
+                                                    ${isBest ? '<span class="bg-amber-500 text-slate-950 font-game text-[9px] px-1.5 py-0.5 rounded shadow">★最優秀</span>' : ''}
+                                                    ${isConfirmedRow ? '<span class="bg-emerald-400 text-slate-950 font-game text-[9px] px-1.5 py-0.5 rounded shadow">★決定日程</span>' : ''}
+                                                </div>
+                                            </td>
+                                            <td class="p-2.5 text-center text-emerald-400 font-black text-sm">${st.oCount}</td>
+                                            <td class="p-2.5 text-center text-rose-400 font-black text-sm">${st.xCount}</td>
+                                            <td class="p-2.5 text-[11px] space-y-0.5">
+                                                ${st.oNames.length > 0 ? `<div class="text-emerald-300">◯: ${st.oNames.map(n => escapeHtml(n)).join(', ')}</div>` : ''}
+                                                ${st.xNames.length > 0 ? `<div class="text-rose-300/80">×: ${st.xNames.map(n => escapeHtml(n)).join(', ')}</div>` : ''}
+                                                ${st.oNames.length === 0 && st.xNames.length === 0 ? '<span class="text-slate-600">まだ回答がありません</span>' : ''}
+                                            </td>
+                                            <td class="p-2.5 text-right">
+                                                ${!poll.isDetermined ? `
+                                                    <button onclick="confirmPollWinner('${poll.id}', '${st.id}', '${escapeHtml(st.datetime)}')" class="px-3 py-1.5 bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-400 font-bold rounded-lg text-[11px] border border-amber-500/30 transition-all">
+                                                        この日で確定
+                                                    </button>
+                                                ` : isConfirmedRow ? '<span class="text-emerald-400 font-bold text-[11px]">✔ 確定済み</span>' : '<span class="text-slate-600 text-[11px]">-</span>'}
+                                            </td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- ランキング集計パネル -->
+                    ${buildRankingsHtml(poll)}
+
+                    <!-- カード下部フッター -->
+                    <div class="pt-2 border-t border-slate-800/80 flex justify-end">
+                        <button onclick="deletePoll('${poll.id}')" class="text-[11px] text-rose-400 hover:text-rose-300 font-bold flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-rose-500/10 transition-all">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>このアンケートを削除する</span>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        async function confirmPollWinner(pollId, candId, chosenDatetime) {
+            const poll = polls.find(p => p.id === pollId);
+            if (!poll) return;
+
+            await setDoc(getRoomDoc('polls', pollId), {
+                isDetermined: true,
+                confirmedCandidateId: candId,
+                confirmedDatetime: chosenDatetime
+            }, { merge: true });
+
+            alert(`「${chosenDatetime}」で日程を確定しました！\n回答用URLがゲームリザルト画面に切り替わりました。「確定リザルトを共有コピー」ボタンからみんなに通知できます！`);
+        }
+
+        function formatFutureDate(daysAhead) {
+            const d = new Date();
+            d.setDate(d.getDate() + daysAhead);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function buildDisplayDatetime(dateVal, startVal, endVal) {
+            const [y, m, d] = dateVal.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            const w = WEEKDAYS[dateObj.getDay()];
+            const base = `${dateVal}(${w})`;
+            if (startVal && endVal) return `${base} ${startVal}〜${endVal}`;
+            if (startVal) return `${base} ${startVal}〜`;
+            return base;
+        }
+
+        function renderCandidatesSection() {
+            const container = document.getElementById('candidates-input-container');
+            if (!container) return;
+
+            container.className = 'space-y-3';
+
+            let pickerHtml = '';
+            if (isPickerOpen) {
+                const firstDay = new Date(pickerYear, pickerMonth, 1).getDay();
+                const totalDays = new Date(pickerYear, pickerMonth + 1, 0).getDate();
+
+                let dayCellsHtml = '';
+                for (let i = 0; i < firstDay; i++) {
+                    dayCellsHtml += `<div></div>`;
+                }
+
+                for (let day = 1; day <= totalDays; day++) {
+                    const dateStr = `${pickerYear}-${String(pickerMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const isPicked = tempPickedDates.includes(dateStr);
+                    const dayOfWeek = (firstDay + day - 1) % 7;
+
+                    let textColor = 'text-slate-200';
+                    if (dayOfWeek === 0) textColor = 'text-rose-400';
+                    if (dayOfWeek === 6) textColor = 'text-blue-400';
+
+                    const btnClass = isPicked
+                        ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/30 scale-105'
+                        : `bg-slate-900 hover:bg-slate-800 ${textColor} font-bold border border-slate-800`;
+
+                    dayCellsHtml += `
+                        <button type="button" data-pick-date="${dateStr}" class="mini-cal-day-btn py-2 rounded-lg text-xs transition-all ${btnClass}">
+                            ${day}
+                        </button>
+                    `;
+                }
+
+                pickerHtml = `
+                    <div class="bg-slate-950 border-2 border-amber-500/50 rounded-2xl p-3.5 space-y-3 shadow-2xl">
+                        <div class="flex items-center justify-between">
+                            <button type="button" id="mini-cal-prev" class="p-1.5 bg-slate-900 hover:bg-slate-800 rounded-lg text-slate-300 border border-slate-800">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <span class="font-game text-sm text-amber-400">${pickerYear}年 ${pickerMonth + 1}月</span>
+                            <button type="button" id="mini-cal-next" class="p-1.5 bg-slate-900 hover:bg-slate-800 rounded-lg text-slate-300 border border-slate-800">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-7 text-center text-[10px] font-bold text-slate-400 pb-1 border-b border-slate-800">
+                            <div class="text-rose-400">日</div>
+                            <div>月</div>
+                            <div>火</div>
+                            <div>水</div>
+                            <div>木</div>
+                            <div>金</div>
+                            <div class="text-blue-400">土</div>
+                        </div>
+
+                        <div class="grid grid-cols-7 gap-1">
+                            ${dayCellsHtml}
+                        </div>
+
+                        <!-- 時間帯選択（1分単位） -->
+                        <div class="pt-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span class="text-slate-300 font-bold shrink-0">時間帯:</span>
+                            <div class="flex items-center gap-1.5">
+                                <input type="time" id="mini-cal-start" step="60" value="${escapeHtml(tempStartTime)}" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 focus:border-amber-500 focus:outline-none">
+                                <span class="text-slate-500">〜</span>
+                                <input type="time" id="mini-cal-end" step="60" value="${escapeHtml(tempEndTime)}" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 focus:border-amber-500 focus:outline-none">
+                                <button type="button" id="mini-cal-clear-time" class="text-[10px] text-slate-400 hover:text-slate-200 underline ml-1">
+                                    指定なし
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- キャンセル / 決定ボタン -->
+                        <div class="pt-2 border-t border-slate-800 flex items-center justify-end gap-2">
+                            <button type="button" id="mini-cal-cancel" class="px-3 py-1.5 rounded-xl border border-slate-700 text-slate-300 font-bold text-xs hover:bg-slate-800">
+                                閉じる
+                            </button>
+                            <button type="button" id="mini-cal-confirm" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-game text-xs shadow">
+                                決定 (${tempPickedDates.length}件)
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const listHtml = confirmedCandidates.length === 0
+                ? (!isPickerOpen ? `<p class="text-[11px] text-slate-500 bg-slate-950/60 border border-slate-800 rounded-xl py-3 text-center">上の「＋ 候補日時を追加」を押してカレンダーから日程を選んでください</p>` : '')
+                : `<div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                    ${confirmedCandidates.map((item, idx) => `
+                        <div class="flex items-center justify-between gap-2 bg-slate-950 px-3 py-2 rounded-xl border border-amber-500/30">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-[10px] font-game text-amber-400 shrink-0">STAGE ${idx + 1}</span>
+                                <span class="text-xs font-bold text-slate-100 truncate">${escapeHtml(buildDisplayDatetime(item.date, item.start, item.end))}</span>
+                            </div>
+                            <button type="button" data-remove-idx="${idx}" class="cand-remove-btn text-slate-400 hover:text-rose-400 p-1 shrink-0">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    `).join('')}
+                   </div>`;
+
+            container.innerHTML = `${pickerHtml}${listHtml}`;
+
+            if (isPickerOpen) {
+                document.getElementById('mini-cal-prev')?.addEventListener('click', () => {
+                    pickerMonth--;
+                    if (pickerMonth < 0) {
+                        pickerMonth = 11;
+                        pickerYear--;
+                    }
+                    renderCandidatesSection();
+                });
+
+                document.getElementById('mini-cal-next')?.addEventListener('click', () => {
+                    pickerMonth++;
+                    if (pickerMonth > 11) {
+                        pickerMonth = 0;
+                        pickerYear++;
+                    }
+                    renderCandidatesSection();
+                });
+
+                document.getElementById('mini-cal-start')?.addEventListener('change', (e) => {
+                    tempStartTime = e.target.value;
+                });
+
+                document.getElementById('mini-cal-end')?.addEventListener('change', (e) => {
+                    tempEndTime = e.target.value;
+                });
+
+                document.getElementById('mini-cal-clear-time')?.addEventListener('click', () => {
+                    tempStartTime = '';
+                    tempEndTime = '';
+                    renderCandidatesSection();
+                });
+
+                container.querySelectorAll('.mini-cal-day-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const dStr = btn.getAttribute('data-pick-date');
+                        const idx = tempPickedDates.indexOf(dStr);
+                        if (idx >= 0) {
+                            tempPickedDates.splice(idx, 1);
+                        } else {
+                            tempPickedDates.push(dStr);
+                            tempPickedDates.sort();
+                        }
+                        renderCandidatesSection();
+                    });
+                });
+
+                document.getElementById('mini-cal-cancel')?.addEventListener('click', () => {
+                    isPickerOpen = false;
+                    tempPickedDates = [];
+                    renderCandidatesSection();
+                });
+
+                document.getElementById('mini-cal-confirm')?.addEventListener('click', () => {
+                    if (tempPickedDates.length === 0) {
+                        alert('カレンダーから日付を1つ以上選択してください。');
+                        return;
+                    }
+                    tempPickedDates.forEach(dStr => {
+                        const already = confirmedCandidates.some(
+                            c => c.date === dStr && c.start === tempStartTime && c.end === tempEndTime
+                        );
+                        if (!already) {
+                            confirmedCandidates.push({
+                                date: dStr,
+                                start: tempStartTime,
+                                end: tempEndTime
+                            });
+                        }
+                    });
+                    confirmedCandidates.sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+                    tempPickedDates = [];
+                    isPickerOpen = false;
+                    renderCandidatesSection();
+                });
+            }
+
+            container.querySelectorAll('.cand-remove-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.getAttribute('data-remove-idx'));
+                    confirmedCandidates.splice(idx, 1);
+                    renderCandidatesSection();
+                });
+            });
+
+            lucide.createIcons();
+        }
+
+        function openCreatePollModal() {
+            isSavingPoll = false;
+            isPickerOpen = false;
+            tempPickedDates = [];
+            confirmedCandidates = [];
+            tempStartTime = '19:00';
+            tempEndTime = '21:00';
+
+            const form = document.getElementById('create-poll-form');
+            form.reset();
+
+            const savedOrgName = getCookie('trolley_organizer_name');
+            if (savedOrgName) {
+                document.getElementById('poll-organizer-input').value = savedOrgName;
+            }
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'リクエストを発行';
+            }
+
+            const now = new Date();
+            pickerYear = now.getFullYear();
+            pickerMonth = now.getMonth();
+
+            document.getElementById('poll-deadline-input').value = formatFutureDate(7);
+
+            const addBtn = form.querySelector('button[onclick="addCandidateRow()"]');
+            if (addBtn) addBtn.classList.remove('hidden');
+
+            renderCandidatesSection();
+            document.getElementById('create-poll-modal').classList.remove('hidden');
+        }
+
+        function closeCreatePollModal() {
+            isSavingPoll = false;
+            isPickerOpen = false;
+            document.getElementById('create-poll-modal').classList.add('hidden');
+        }
+
+        function addCandidateRow() {
+            if (!isPickerOpen) {
+                const now = new Date();
+                pickerYear = now.getFullYear();
+                pickerMonth = now.getMonth();
+                tempPickedDates = [];
+                isPickerOpen = true;
+                renderCandidatesSection();
+            }
+        }
+
+        async function handleSavePoll(e) {
+            e.preventDefault();
+            if (isSavingPoll) return;
+
+            const title = document.getElementById('poll-title-input').value.trim();
+            const organizerName = document.getElementById('poll-organizer-input').value.trim();
+            const deadline = document.getElementById('poll-deadline-input').value;
+            const quizGenre = document.getElementById('poll-quiz-genre-input').value;
+            const note = document.getElementById('poll-note-input').value.trim();
+
+            const candidates = confirmedCandidates.map((item, i) => ({
+                id: `stage_${i}_${Date.now()}`,
+                datetime: buildDisplayDatetime(item.date, item.start, item.end)
+            }));
+
+            if (!title || !organizerName || candidates.length === 0) {
+                alert('イベント件名・幹事の名前を入力し、「＋ 候補日時を追加」から候補日を1つ以上決定してください。');
+                return;
+            }
+
+            setCookie('trolley_organizer_name', organizerName, 90);
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            isSavingPoll = true;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = '発行中...';
+            }
+
+            try {
+                await addDoc(getRoomCollection('polls'), {
+                    title,
+                    organizerName,
+                    deadline,
+                    quizGenre,
+                    note,
+                    candidates,
+                    responses: {},
+                    isDetermined: false,
+                    createdAt: new Date().toISOString()
+                });
+
+                closeCreatePollModal();
+                alert('トロッコ日程調整を作成しました！\n画面の「招待文＆URLコピー」ボタンからメンバーに共有してください。');
+            } catch (err) {
+                alert('作成に失敗しました: ' + err.message);
+            } finally {
+                isSavingPoll = false;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'リクエストを発行';
+                }
+            }
+        }
+
+        // ==========================================
+        // 8. グローバル登録 & アプリ初期化
+        // ==========================================
+        window.toggleTheme = toggleTheme;
+        window.copyAdminUrl = copyAdminUrl;
+        window.createNewRoom = createNewRoom;
+        window.copyInviteUrl = copyInviteUrl;
+        window.copyResultShareText = copyResultShareText;
+        window.deletePoll = deletePoll;
+        window.confirmPollWinner = confirmPollWinner;
+        window.openCreatePollModal = openCreatePollModal;
+        window.closeCreatePollModal = closeCreatePollModal;
+        window.addCandidateRow = addCandidateRow;
+        window.handleSavePoll = handleSavePoll;
+        window.startGuestTrolleyGame = startGuestTrolleyGame;
+        window.setTrolleyDirection = setTrolleyDirection;
+        window.chooseTrolleyOption = chooseTrolleyOption;
+        window.closeTrolleyGameModal = closeTrolleyGameModal;
+
+        const urlParams = new URLSearchParams(window.location.search);
+        let roomParam = urlParams.get("room");
+        const eventParam = urlParams.get("event");
+
+        const isGuestMode = !!eventParam;
+        const isAdminMode = !isGuestMode;
+
+        if (isAdminMode) {
+            if (!roomParam) {
+                const savedRoom = getCookie('trolley_admin_room');
+                roomParam = savedRoom ? savedRoom : generateRoomId();
+                const newUrl = `${window.location.pathname}?room=${roomParam}`;
+                window.history.replaceState({}, '', newUrl);
+            }
+            setCookie('trolley_admin_room', roomParam, 30);
+        }
+
+        const resolvedRoomId = roomParam || 'default_room';
+        setActiveRoomId(resolvedRoomId);
+
+        if (isAdminMode) {
+            document.getElementById('admin-header').classList.remove('hidden');
+            document.getElementById('admin-main').classList.remove('hidden');
+            document.getElementById('admin-room-url-input').value = window.location.origin + window.location.pathname + `?room=${resolvedRoomId}`;
+        } else if (isGuestMode) {
+            pageOpenedAt = Date.now(); // リンクにアクセスした時刻を記録
+            document.getElementById('guest-view-container').classList.remove('hidden');
+            const savedGuestName = getCookie('trolley_guest_name');
+            if (savedGuestName) {
+                document.getElementById('guest-name-input').value = savedGuestName;
+            }
+        }
+        applyThemeUI();
+
+        async function initApp() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                await signInAnonymously(auth);
+            }
+
+            onAuthStateChanged(auth, async (user) => {
+                if (!user) return;
+
+                if (isAdminMode) {
+                    initAdminListeners();
+                } else if (isGuestMode) {
+                    await loadGuestEvent(eventParam);
+                }
+            });
+
+            window.addEventListener('keydown', (e) => {
+                const modal = document.getElementById('trolley-game-modal');
+                if (modal.classList.contains('hidden')) return;
+
+                if (e.key === 'ArrowLeft') {
+                    setTrolleyDirection('LEFT');
+                } else if (e.key === 'ArrowRight') {
+                    setTrolleyDirection('RIGHT');
+                } else if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    confirmCurrentDirection();
+                }
+            });
+        }
+
+        initApp();
+    </script>
+</body>
+</html>

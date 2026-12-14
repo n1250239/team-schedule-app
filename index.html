@@ -13,11 +13,12 @@
     <!-- Custom CSS -->
     <style>
         body {
-            font-family: 'M PLUS Rounded 1c', sans-serif;
-            background-color: #020617;
-            color: #f8fafc;
-            transition: background-color 0.25s ease, color 0.25s ease;
-        }
+        font-family: 'M PLUS Rounded 1c', sans-serif;
+        background-color: #020617;
+        color: #f8fafc;
+        color-scheme: dark;
+        transition: background-color 0.25s ease, color 0.25s ease;
+    }
 
         .font-game {
             font-family: 'Dela Gothic One', cursive;
@@ -82,9 +83,10 @@
         }
 
         /* ================= ライトモード用オーバーライド ================= */
-        body.light-mode {
+            body.light-mode {
             background-color: #f1f5f9 !important;
             color: #0f172a !important;
+            color-scheme: light;
         }
         body.light-mode ::-webkit-scrollbar-track {
             background: #e2e8f0;

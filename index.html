@@ -13,7 +13,7 @@
     <!-- Custom CSS -->
     <style>
         body {
-            font-family: 'M PLUS Rounded 1c', sans-serif;
+            font-family: 'M PLUS Rounded+1c', sans-serif;
             background-color: #020617;
             color: #f8fafc;
             transition: background-color 0.25s ease, color 0.25s ease;
@@ -92,6 +92,17 @@
         }
         .animate-shake {
             animation: screen-shake 0.45s ease-in-out;
+        }
+
+        /* 正解・不正解スタンプのポップアップ演出 */
+        @keyframes judge-pop {
+            0% { transform: scale(0.2) rotate(-12deg); opacity: 0; }
+            60% { transform: scale(1.18) rotate(3deg); opacity: 1; }
+            80% { transform: scale(0.95) rotate(-1deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-judge-pop {
+            animation: judge-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         /* ================= ライトモード用オーバーライド ================= */
@@ -283,7 +294,7 @@
                 </h3>
                 <ol class="list-decimal list-inside space-y-1.5 text-slate-300 text-[11px] leading-relaxed">
                     <li><span class="text-amber-400 font-bold">「新・トロッコ調整」</span>で候補日と<span class="text-purple-300 font-bold">雑学クイズジャンル</span>を設定！</li>
-                    <li><span class="text-emerald-400 font-bold">「招待文＆URLコピー」</span>をメンバーに送ります。</li>
+                    <li>発行と同時に<span class="text-emerald-400 font-bold">招待文＆URLが自動コピー</span>されるのでメンバーに送信！</li>
                     <li>回答が集まると<span class="text-amber-300 font-bold">爆速順・参加率・クイズ王ランキング</span>が自動生成されます！</li>
                 </ol>
             </div>
@@ -361,7 +372,7 @@
         </div>
 
         <!-- ステップ3: 回答完了・個人称号＆結果表示画面 -->
-        <div id="guest-step-result" class="max-w-md w-full bg-slate-900 rounded-3xl arcade-border p-6 sm:p-8 space-y-5 hidden shadow-2xl text-center">
+        <div id="guest-step-result" class="max-w-md w-full bg-slate-900 rounded-3xl arcade-border p-6 sm:p-8 space-y-5 hidden shadow-2xl text-center my-6">
             <div class="space-y-1.5">
                 <h2 class="font-game text-xl sm:text-2xl gold-neon-text">全ステージクリア！</h2>
                 <p class="text-xs text-slate-300 font-bold"><span id="guest-result-name" class="text-amber-400"></span> さんの回答を幹事に送信しました！</p>
@@ -375,12 +386,17 @@
                 <p id="guest-persona-desc" class="text-xs font-bold leading-relaxed"></p>
             </div>
 
-            <!-- クイズ成績表示（クイズありの場合） -->
-            <div id="guest-quiz-score-box" class="bg-purple-500/15 border border-purple-500/40 rounded-2xl p-3 flex items-center justify-between text-xs hidden">
-                <span class="font-game text-purple-300 flex items-center gap-1.5">
-                    <i data-lucide="brain" class="w-4 h-4"></i> 雑学クイズ成績
-                </span>
-                <span id="guest-quiz-score-text" class="font-game text-sm text-amber-400"></span>
+            <!-- クイズ成績＆答え合わせボックス（クイズありの場合） -->
+            <div id="guest-quiz-score-box" class="bg-purple-500/15 border border-purple-500/40 rounded-2xl p-3.5 text-left space-y-2.5 hidden">
+                <div class="flex items-center justify-between text-xs border-b border-purple-500/30 pb-2">
+                    <span class="font-game text-purple-300 flex items-center gap-1.5">
+                        <i data-lucide="brain" class="w-4 h-4"></i> 雑学クイズ成績・答え合わせ
+                    </span>
+                    <span id="guest-quiz-score-text" class="font-game text-sm text-amber-400"></span>
+                </div>
+                <div id="guest-quiz-history-list" class="space-y-2 text-xs">
+                    <!-- JSで各クイズの正解・不正解履歴を生成 -->
+                </div>
             </div>
 
             <div class="bg-slate-950/80 rounded-2xl p-4 border border-slate-800 text-left space-y-2">
@@ -510,11 +526,13 @@
                 </div>
 
                 <!-- 突入・正誤判定オーバーレイ -->
-                <div id="trolley-rush-overlay" class="absolute inset-0 bg-amber-400/20 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center opacity-0 pointer-events-none transition-opacity duration-200 z-30">
-                    <span id="trolley-rush-text" class="font-game text-2xl sm:text-4xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider">
+                <div id="trolley-rush-overlay" class="absolute inset-0 bg-amber-400/20 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 text-center opacity-0 pointer-events-none transition-opacity duration-200 z-30">
+                    <div id="trolley-judge-symbol" class="font-game text-6xl sm:text-7xl leading-none mb-1 hidden">⭕</div>
+                    <span id="trolley-rush-text" class="font-game text-2xl sm:text-3xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider">
                         突入！！
                     </span>
-                    <span id="trolley-rush-sub" class="font-bold text-xs sm:text-sm text-white bg-slate-950/80 px-3 py-1 rounded-full mt-2 hidden"></span>
+                    <span id="trolley-rush-answer" class="font-game text-xs sm:text-sm text-amber-300 bg-slate-950/90 border border-amber-400/60 px-3 py-1 rounded-full mt-1.5 hidden"></span>
+                    <span id="trolley-rush-sub" class="font-bold text-[11px] sm:text-xs text-white bg-slate-950/90 px-3.5 py-1.5 rounded-xl mt-1.5 max-w-[92%] leading-snug border border-slate-700 hidden"></span>
                 </div>
             </div>
 
@@ -797,14 +815,15 @@
         let currentGamePoll = null;
         let currentGameResponderName = null;
         let currentGameResponderKey = null;
-        let gameStageList = []; // { type: 'date' | 'quiz', ... }
+        let gameStageList = [];
         let currentStageIndex = 0;
         let gameAnswers = {};
+        let quizHistory = []; // クイズの正誤履歴を保存
         let quizCorrectCount = 0;
         let quizTotalCount = 0;
         let currentDirection = 'LEFT';
         let isGuestModeFlag = false;
-        let pageOpenedAt = Date.now(); // リンクにアクセスした時刻（爆速ランキング用）
+        let pageOpenedAt = Date.now();
 
         let trolleyAnimId = null;
         let trackOffset = 0;
@@ -1001,7 +1020,6 @@
             const genre = poll.quizGenre || 'none';
             const pool = [...getQuizPoolByGenre(genre)];
 
-            // クイズをシャッフル
             for (let i = pool.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -1019,11 +1037,9 @@
                     dateTotal: candidates.length
                 });
 
-                // 2回に1回（偶数ステージの後、最後以外）に2択雑学クイズを挿入！
                 if (pool.length > 0 && (idx + 1) % 2 === 0 && idx < candidates.length - 1) {
                     const rawQ = pool[quizCursor % pool.length];
                     quizCursor++;
-                    // 左右の選択肢をランダムに入れ替え
                     const swap = Math.random() < 0.5;
                     stages.push({
                         type: 'quiz',
@@ -1036,7 +1052,6 @@
                 }
             });
 
-            // もし候補日が1〜2個だけでもクイズが有効なら1問挟む
             if (pool.length > 0 && quizCursor === 0 && candidates.length >= 1) {
                 const rawQ = pool[0];
                 const swap = Math.random() < 0.5;
@@ -1062,7 +1077,7 @@
             stageTimerInterval = setInterval(() => {
                 if (isRushing) return;
                 stageTimeLeft -= 1.2;
-                if (stageTimeLeft < 12) stageTimeLeft = 12; // 演出用ゲージ（時間切れ強制終了はせず緊迫感演出）
+                if (stageTimeLeft < 12) stageTimeLeft = 12;
                 if (bar) bar.style.width = `${stageTimeLeft}%`;
             }, 120);
         }
@@ -1074,6 +1089,7 @@
             gameStageList = buildGameStageSequence(poll);
             currentStageIndex = 0;
             gameAnswers = {};
+            quizHistory = [];
             quizCorrectCount = 0;
             quizTotalCount = gameStageList.filter(s => s.type === 'quiz').length;
             isGuestModeFlag = isGuest;
@@ -1106,9 +1122,21 @@
             const stage = gameStageList[currentStageIndex];
             const cart = document.getElementById('trolley-cart');
             const rushOverlay = document.getElementById('trolley-rush-overlay');
+            const judgeSymbol = document.getElementById('trolley-judge-symbol');
+            const rushAnswer = document.getElementById('trolley-rush-answer');
             const rushSub = document.getElementById('trolley-rush-sub');
             const qBox = document.getElementById('trolley-question-box');
             const modePill = document.getElementById('trolley-mode-pill');
+            const signLeft = document.getElementById('sign-left');
+            const signRight = document.getElementById('sign-right');
+
+            // 看板の装飾をリセット
+            if (signLeft) {
+                signLeft.className = 'cursor-pointer absolute top-3 left-3 sm:left-6 w-[43%] bg-gradient-to-b from-emerald-600/95 to-emerald-900/95 border-2 border-emerald-300 rounded-2xl p-2.5 sm:p-3 text-center shadow-2xl transition-all duration-200 z-10';
+            }
+            if (signRight) {
+                signRight.className = 'cursor-pointer absolute top-3 right-3 sm:right-6 w-[43%] bg-gradient-to-b from-rose-600/95 to-rose-900/95 border-2 border-rose-300 rounded-2xl p-2.5 sm:p-3 text-center shadow-2xl transition-all duration-200 z-10';
+            }
 
             if (cart) {
                 cart.style.opacity = '1';
@@ -1116,12 +1144,16 @@
             }
             if (rushOverlay) {
                 rushOverlay.style.opacity = '0';
-                rushOverlay.className = 'absolute inset-0 bg-amber-400/20 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center opacity-0 pointer-events-none transition-opacity duration-200 z-30';
+                rushOverlay.className = 'absolute inset-0 bg-amber-400/20 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 text-center opacity-0 pointer-events-none transition-opacity duration-200 z-30';
             }
+            if (judgeSymbol) {
+                judgeSymbol.classList.add('hidden');
+                judgeSymbol.classList.remove('animate-judge-pop');
+            }
+            if (rushAnswer) rushAnswer.classList.add('hidden');
             if (rushSub) rushSub.classList.add('hidden');
 
             if (stage.type === 'quiz') {
-                // 2択雑学クイズモードの見た目
                 modePill.textContent = '⚡ ボーナス雑学クイズ！';
                 modePill.className = 'font-game text-xs sm:text-sm bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-1 rounded-full shadow';
                 qBox.className = 'w-full bg-gradient-to-r from-purple-950 via-indigo-950 to-purple-950 border-2 border-purple-400 rounded-2xl p-3 text-center mb-3 z-20 shadow-xl';
@@ -1137,7 +1169,6 @@
                 document.getElementById('btn-left-label').textContent = `左：${stage.leftText}`;
                 document.getElementById('btn-right-label').textContent = `右：${stage.rightText}`;
             } else {
-                // 通常の日程回答モードの見た目
                 modePill.textContent = '🚂 トロッコ日程アドベンチャー';
                 modePill.className = 'font-game text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 px-3 py-1 rounded-full shadow';
                 qBox.className = 'w-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-2 border-amber-400/80 rounded-2xl p-3 text-center mb-3 z-20 shadow-xl';
@@ -1200,9 +1231,13 @@
             const stage = gameStageList[currentStageIndex];
             const cart = document.getElementById('trolley-cart');
             const rushOverlay = document.getElementById('trolley-rush-overlay');
+            const judgeSymbol = document.getElementById('trolley-judge-symbol');
             const rushText = document.getElementById('trolley-rush-text');
+            const rushAnswer = document.getElementById('trolley-rush-answer');
             const rushSub = document.getElementById('trolley-rush-sub');
             const gameScreen = document.getElementById('trolley-game-screen');
+            const signLeft = document.getElementById('sign-left');
+            const signRight = document.getElementById('sign-right');
 
             const canvas = document.getElementById('trolley-canvas');
             if (canvas) {
@@ -1211,37 +1246,76 @@
 
             if (stage.type === 'quiz') {
                 const isCorrect = side === stage.correctSide;
+                const chosenText = side === 'LEFT' ? stage.leftText : stage.rightText;
+                const correctText = stage.correctSide === 'LEFT' ? stage.leftText : stage.rightText;
+
+                // 履歴に保存
+                quizHistory.push({
+                    question: stage.question,
+                    chosenText,
+                    correctText,
+                    isCorrect,
+                    explanation: stage.explanation
+                });
+
+                // 正解側の看板を黄金強調、不正解側を暗くする
+                if (stage.correctSide === 'LEFT') {
+                    signLeft?.classList.add('ring-4', 'ring-yellow-300', 'scale-105');
+                    signRight?.classList.add('opacity-40');
+                } else {
+                    signRight?.classList.add('ring-4', 'ring-yellow-300', 'scale-105');
+                    signLeft?.classList.add('opacity-40');
+                }
+
                 if (isCorrect) {
                     quizCorrectCount++;
                     document.getElementById('trolley-quiz-combo').textContent = `雑学正解: ${quizCorrectCount} / ${quizTotalCount}`;
+                    if (canvas) {
+                        spawnSparks(canvas.width / 2, canvas.height * 0.45, '#fde047', 40);
+                    }
                     if (rushOverlay) {
-                        rushOverlay.className = 'absolute inset-0 bg-emerald-500/35 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center opacity-100 pointer-events-none transition-opacity duration-200 z-30';
+                        rushOverlay.className = 'absolute inset-0 bg-emerald-900/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 text-center opacity-100 pointer-events-none transition-opacity duration-200 z-30';
+                    }
+                    if (judgeSymbol) {
+                        judgeSymbol.textContent = '⭕';
+                        judgeSymbol.className = 'font-game text-6xl sm:text-7xl leading-none mb-1 drop-shadow-[0_0_20px_rgba(250,204,21,0.95)] animate-judge-pop';
                     }
                     if (rushText) {
-                        rushText.textContent = '⭕ 大正解！！突破！';
-                        rushText.className = 'font-game text-2xl sm:text-4xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider';
+                        rushText.textContent = '大正解！！突破！';
+                        rushText.className = 'font-game text-2xl sm:text-3xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider';
+                    }
+                    if (rushAnswer) {
+                        rushAnswer.textContent = `正解：${correctText}`;
+                        rushAnswer.className = 'font-game text-xs sm:text-sm text-emerald-300 bg-slate-950/90 border border-emerald-400/70 px-3 py-1 rounded-full mt-1.5';
                     }
                 } else {
-                    // 不正解時：画面シェイク＆火花
                     if (gameScreen) {
                         gameScreen.classList.remove('animate-shake');
                         void gameScreen.offsetWidth;
                         gameScreen.classList.add('animate-shake');
                     }
                     if (canvas) {
-                        spawnSparks(canvas.width / 2, canvas.height * 0.5, '#f43f5e', 35);
+                        spawnSparks(canvas.width / 2, canvas.height * 0.5, '#f43f5e', 40);
                     }
                     if (rushOverlay) {
-                        rushOverlay.className = 'absolute inset-0 bg-rose-600/45 backdrop-blur-[1px] flex flex-col items-center justify-center p-4 text-center opacity-100 pointer-events-none transition-opacity duration-200 z-30';
+                        rushOverlay.className = 'absolute inset-0 bg-rose-950/70 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 text-center opacity-100 pointer-events-none transition-opacity duration-200 z-30';
+                    }
+                    if (judgeSymbol) {
+                        judgeSymbol.textContent = '❌';
+                        judgeSymbol.className = 'font-game text-6xl sm:text-7xl leading-none mb-1 drop-shadow-[0_0_20px_rgba(244,63,94,0.95)] animate-judge-pop';
                     }
                     if (rushText) {
-                        rushText.textContent = '💥 不正解…ガタゴト！！';
-                        rushText.className = 'font-game text-2xl sm:text-3xl text-rose-200 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider';
+                        rushText.textContent = '不正解…！！';
+                        rushText.className = 'font-game text-2xl sm:text-3xl text-rose-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider';
+                    }
+                    if (rushAnswer) {
+                        rushAnswer.textContent = `正解は「${correctText}」でした！`;
+                        rushAnswer.className = 'font-game text-xs sm:text-sm text-amber-300 bg-slate-950/95 border border-amber-400/80 px-3 py-1 rounded-full mt-1.5';
                     }
                 }
 
                 if (rushSub) {
-                    rushSub.textContent = `解説：${stage.explanation}`;
+                    rushSub.textContent = `💡 ${stage.explanation}`;
                     rushSub.classList.remove('hidden');
                 }
 
@@ -1254,9 +1328,8 @@
                 setTimeout(() => {
                     currentStageIndex++;
                     renderTrolleyStage();
-                }, 1350);
+                }, 2000);
             } else {
-                // 日程回答ステージ
                 const ansVal = side === 'LEFT' ? 'O' : 'X';
                 gameAnswers[stage.candId] = ansVal;
 
@@ -1283,7 +1356,6 @@
             chooseTrolleyOption(currentDirection);
         }
 
-        // 回答者の参加状況に応じた称号を生成
         function evaluateResponderPersona(oCount, totalCount) {
             if (totalCount === 0) {
                 return {
@@ -1333,7 +1405,6 @@
             const oCount = candidates.filter(c => gameAnswers[c.id] === 'O').length;
             const totalCount = candidates.length;
 
-            // リンクにアクセスした時刻（初回アクセス時はpageOpenedAt、再回答時は元の時刻を維持）
             const existingResponses = currentGamePoll.responses || {};
             const prevResp = existingResponses[currentGameResponderKey] || {};
             const accessTimestamp = prevResp._accessedAt || pageOpenedAt;
@@ -1364,7 +1435,6 @@
                 document.getElementById('guest-step-name').classList.add('hidden');
                 document.getElementById('guest-result-name').textContent = currentGameResponderName;
 
-                // 称号表示
                 const persona = evaluateResponderPersona(oCount, totalCount);
                 const personaCard = document.getElementById('guest-persona-card');
                 personaCard.className = `rounded-2xl p-4 border-2 space-y-1.5 shadow-lg ${persona.cardClass}`;
@@ -1372,11 +1442,28 @@
                 document.getElementById('guest-persona-title').textContent = persona.title;
                 document.getElementById('guest-persona-desc').textContent = persona.desc;
 
-                // クイズ成績表示
                 const quizBox = document.getElementById('guest-quiz-score-box');
+                const quizHistList = document.getElementById('guest-quiz-history-list');
                 if (quizTotalCount > 0) {
                     const qRate = Math.round((quizCorrectCount / quizTotalCount) * 100);
                     document.getElementById('guest-quiz-score-text').textContent = `${quizCorrectCount} / ${quizTotalCount} 問正解 (${qRate}%)`;
+                    if (quizHistList) {
+                        quizHistList.innerHTML = quizHistory.map((qh, idx) => `
+                            <div class="p-2.5 rounded-xl bg-slate-950/80 border ${qh.isCorrect ? 'border-emerald-500/40' : 'border-rose-500/40'} space-y-1">
+                                <div class="flex items-start justify-between gap-2">
+                                    <span class="font-bold text-slate-200 leading-snug">Q${idx + 1}. ${escapeHtml(qh.question)}</span>
+                                    <span class="shrink-0 font-game text-xs ${qh.isCorrect ? 'text-emerald-400' : 'text-rose-400'}">
+                                        ${qh.isCorrect ? '⭕ 正解' : '❌ 不正解'}
+                                    </span>
+                                </div>
+                                <div class="text-[11px] text-slate-300">
+                                    あなたの回答: <span class="font-bold ${qh.isCorrect ? 'text-emerald-300' : 'text-rose-300'}">${escapeHtml(qh.chosenText)}</span>
+                                    ${!qh.isCorrect ? ` / 正解: <span class="font-bold text-amber-300">${escapeHtml(qh.correctText)}</span>` : ''}
+                                </div>
+                                <div class="text-[10px] text-slate-400 leading-relaxed">💡 ${escapeHtml(qh.explanation)}</div>
+                            </div>
+                        `).join('');
+                    }
                     quizBox.classList.remove('hidden');
                 } else {
                     quizBox.classList.add('hidden');
@@ -1432,18 +1519,15 @@
                 return { name, oCount, total, joinRate, accessedAt, quizCorrect, quizTotal, quizRate };
             });
 
-            // 1. リンクにアクセスした順番ランキング（早い順）
             const speedRank = [...players]
                 .filter(p => p.accessedAt < Number.MAX_SAFE_INTEGER)
                 .sort((a, b) => a.accessedAt - b.accessedAt)
                 .slice(0, 3);
 
-            // 2. 参加率高い人ランキング
             const joinRank = [...players]
                 .sort((a, b) => b.joinRate - a.joinRate || a.accessedAt - b.accessedAt)
                 .slice(0, 3);
 
-            // 3. 雑学正解率ランキング
             const quizPlayers = players.filter(p => p.quizTotal > 0);
             const quizRank = [...quizPlayers]
                 .sort((a, b) => b.quizRate - a.quizRate || b.quizCorrect - a.quizCorrect)
@@ -1484,7 +1568,7 @@
                             `).join('')}
                         </div>
 
-                        <!-- 雑学正解率ランキング（クイズありの時のみ表示） -->
+                        <!-- 雑学正解率ランキング -->
                         ${quizRank.length > 0 ? `
                             <div class="bg-slate-950/70 border border-purple-500/30 rounded-2xl p-3 space-y-1.5">
                                 <div class="font-game text-[11px] text-purple-300 border-b border-slate-800 pb-1">🧠 雑学クイズ王</div>
@@ -1526,7 +1610,6 @@
                 const pollData = { id: docSnap.id, ...docSnap.data() };
                 guestTargetPoll = pollData;
 
-                // 日程確定済みの場合はゲームリザルト画面を表示
                 if (pollData.isDetermined) {
                     renderConfirmedResultScreen(pollData);
                     return;
@@ -2233,7 +2316,7 @@
             }
 
             try {
-                await addDoc(getRoomCollection('polls'), {
+                const docRef = await addDoc(getRoomCollection('polls'), {
                     title,
                     organizerName,
                     deadline,
@@ -2245,8 +2328,19 @@
                     createdAt: new Date().toISOString()
                 });
 
+                const roomId = getActiveRoomId();
+                const baseUrl = window.location.origin + window.location.pathname;
+                const shareUrl = `${baseUrl}?room=${roomId}&event=${docRef.id}`;
+                const inviteText = `🚂 ${organizerName}さんから「${title}」のトロッコゲームが届きました！\n参加できる日程のレールを選んで出発しよう👇\n${shareUrl}`;
+
                 closeCreatePollModal();
-                alert('トロッコ日程調整を作成しました！\n画面の「招待文＆URLコピー」ボタンからメンバーに共有してください。');
+
+                try {
+                    await navigator.clipboard.writeText(inviteText);
+                    alert(`トロッコ日程調整を作成し、招待文と回答URLをコピーしました！\nLINE等にそのまま貼り付けて共有してください：\n\n${inviteText}`);
+                } catch (_) {
+                    prompt("トロッコ日程調整を作成しました！以下の招待文とURLをコピーして共有してください：", inviteText);
+                }
             } catch (err) {
                 alert('作成に失敗しました: ' + err.message);
             } finally {
@@ -2302,7 +2396,7 @@
             document.getElementById('admin-main').classList.remove('hidden');
             document.getElementById('admin-room-url-input').value = window.location.origin + window.location.pathname + `?room=${resolvedRoomId}`;
         } else if (isGuestMode) {
-            pageOpenedAt = Date.now(); // リンクにアクセスした時刻を記録
+            pageOpenedAt = Date.now();
             document.getElementById('guest-view-container').classList.remove('hidden');
             const savedGuestName = getCookie('trolley_guest_name');
             if (savedGuestName) {

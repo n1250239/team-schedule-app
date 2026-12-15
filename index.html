@@ -84,25 +84,98 @@
         /* 画面シェイク（クイズ不正解・衝撃時） */
         @keyframes screen-shake {
             0%, 100% { transform: translate(0, 0) rotate(0deg); }
-            15% { transform: translate(-10px, 6px) rotate(-1.5deg); }
-            30% { transform: translate(10px, -6px) rotate(1.5deg); }
-            45% { transform: translate(-8px, -4px) rotate(-1deg); }
-            60% { transform: translate(8px, 4px) rotate(1deg); }
-            75% { transform: translate(-4px, 2px) rotate(-0.5deg); }
+            15% { transform: translate(-12px, 7px) rotate(-1.8deg); }
+            30% { transform: translate(12px, -7px) rotate(1.8deg); }
+            45% { transform: translate(-9px, -5px) rotate(-1.2deg); }
+            60% { transform: translate(9px, 5px) rotate(1.2deg); }
+            75% { transform: translate(-5px, 2px) rotate(-0.5deg); }
         }
         .animate-shake {
-            animation: screen-shake 0.45s ease-in-out;
+            animation: screen-shake 0.48s ease-in-out;
         }
 
-        /* 正解・不正解スタンプのポップアップ演出 */
-        @keyframes judge-pop {
-            0% { transform: scale(0.2) rotate(-12deg); opacity: 0; }
-            60% { transform: scale(1.18) rotate(3deg); opacity: 1; }
-            80% { transform: scale(0.95) rotate(-1deg); opacity: 1; }
-            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        /* ================= クイズ正誤 ○× SVGモーション ================= */
+        @keyframes draw-circle {
+            0% {
+                stroke-dashoffset: 340;
+                transform: scale(0.5) rotate(-90deg);
+                opacity: 0;
+            }
+            60% {
+                stroke-dashoffset: 0;
+                transform: scale(1.12) rotate(0deg);
+                opacity: 1;
+            }
+            80% {
+                transform: scale(0.96);
+            }
+            100% {
+                stroke-dashoffset: 0;
+                transform: scale(1);
+                opacity: 1;
+            }
         }
-        .animate-judge-pop {
-            animation: judge-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+
+        @keyframes slam-cross {
+            0% {
+                transform: scale(2.8) rotate(-25deg);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(0.9) rotate(4deg);
+                opacity: 1;
+            }
+            75% {
+                transform: scale(1.08) rotate(-2deg);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        @keyframes ring-ripple {
+            0% {
+                transform: scale(0.6);
+                opacity: 0.95;
+            }
+            100% {
+                transform: scale(1.85);
+                opacity: 0;
+            }
+        }
+
+        @keyframes text-slide-up {
+            0% {
+                transform: translateY(18px) scale(0.85);
+                opacity: 0;
+            }
+            100% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .anim-maru-svg {
+            stroke-dasharray: 340;
+            stroke-dashoffset: 0;
+            transform-origin: center;
+            animation: draw-circle 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .anim-batsu-svg {
+            transform-origin: center;
+            animation: slam-cross 0.38s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+        }
+
+        .anim-ripple {
+            transform-origin: center;
+            animation: ring-ripple 0.65s ease-out forwards;
+        }
+
+        .anim-judge-text {
+            animation: text-slide-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
         }
 
         /* ================= ライトモード用オーバーライド ================= */
@@ -204,7 +277,6 @@
         body.light-mode .from-slate-900.to-indigo-950\/60 {
             background-image: linear-gradient(to bottom right, #ffffff, #eef2ff) !important;
         }
-        /* ライトモード時の確定日時ハイライトボックス */
         body.light-mode #confirmed-datetime-box {
             background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 60%, #fde68a 100%) !important;
             border-color: #f59e0b !important;
@@ -378,7 +450,7 @@
                 <p class="text-xs text-slate-300 font-bold"><span id="guest-result-name" class="text-amber-400"></span> さんの回答を幹事に送信しました！</p>
             </div>
 
-            <!-- パーソナル称号バナー（皆勤賞・多忙を極める人など） -->
+            <!-- パーソナル称号バナー -->
             <div id="guest-persona-card" class="rounded-2xl p-4 border-2 space-y-1.5 shadow-lg">
                 <div id="guest-persona-icon" class="text-3xl leading-none">🏆</div>
                 <div class="text-[10px] font-game tracking-widest opacity-80">YOUR TROLLEY TITLE</div>
@@ -386,7 +458,7 @@
                 <p id="guest-persona-desc" class="text-xs font-bold leading-relaxed"></p>
             </div>
 
-            <!-- クイズ成績＆答え合わせボックス（クイズありの場合） -->
+            <!-- クイズ成績＆答え合わせボックス -->
             <div id="guest-quiz-score-box" class="bg-purple-500/15 border border-purple-500/40 rounded-2xl p-3.5 text-left space-y-2.5 hidden">
                 <div class="flex items-center justify-between text-xs border-b border-purple-500/30 pb-2">
                     <span class="font-game text-purple-300 flex items-center gap-1.5">
@@ -409,7 +481,7 @@
             <p class="text-[11px] text-slate-400">この画面は閉じて大丈夫です。修正したい場合はページを再読み込みして同じ名前で回答し直してください。</p>
         </div>
 
-        <!-- ステップ4: 日程確定リザルト画面（確定後に同じURLを開いたとき） -->
+        <!-- ステップ4: 日程確定リザルト画面 -->
         <div id="guest-step-confirmed" class="max-w-lg w-full bg-slate-900 rounded-3xl arcade-border p-6 sm:p-8 space-y-5 hidden shadow-2xl text-center relative overflow-hidden">
             <div class="space-y-1.5">
                 <span class="inline-block font-game text-xs bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 px-3.5 py-1 rounded-full shadow-md">
@@ -525,9 +597,16 @@
                     </div>
                 </div>
 
-                <!-- 突入・正誤判定オーバーレイ -->
+                <!-- 突入・○×モーションオーバーレイ -->
                 <div id="trolley-rush-overlay" class="absolute inset-0 bg-amber-400/20 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 text-center opacity-0 pointer-events-none transition-opacity duration-200 z-30">
-                    <div id="trolley-judge-symbol" class="font-game text-6xl sm:text-7xl leading-none mb-1 hidden">⭕</div>
+                    <!-- SVG ○× モーションコンテナ -->
+                    <div id="trolley-judge-motion" class="relative w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center mb-1 hidden">
+                        <!-- 波紋リング -->
+                        <div id="trolley-judge-ripple" class="absolute inset-0 rounded-full border-4 border-yellow-300 opacity-0"></div>
+                        <!-- SVG本体（JSで○または×を描画） -->
+                        <svg id="trolley-judge-svg" viewBox="0 0 120 120" class="w-full h-full overflow-visible"></svg>
+                    </div>
+
                     <span id="trolley-rush-text" class="font-game text-2xl sm:text-3xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider">
                         突入！！
                     </span>
@@ -818,7 +897,7 @@
         let gameStageList = [];
         let currentStageIndex = 0;
         let gameAnswers = {};
-        let quizHistory = []; // クイズの正誤履歴を保存
+        let quizHistory = [];
         let quizCorrectCount = 0;
         let quizTotalCount = 0;
         let currentDirection = 'LEFT';
@@ -844,6 +923,52 @@
                     life: 1.0,
                     color
                 });
+            }
+        }
+
+        function triggerQuizJudgeMotion(isCorrect) {
+            const motionBox = document.getElementById('trolley-judge-motion');
+            const ripple = document.getElementById('trolley-judge-ripple');
+            const svg = document.getElementById('trolley-judge-svg');
+            if (!motionBox || !ripple || !svg) return;
+
+            motionBox.classList.remove('hidden');
+
+            // アニメーション再始動のためにクラスをリセット
+            ripple.classList.remove('anim-ripple');
+            void ripple.offsetWidth;
+
+            if (isCorrect) {
+                ripple.className = 'absolute inset-0 rounded-full border-4 border-yellow-300 shadow-[0_0_25px_#fde047] anim-ripple';
+                svg.innerHTML = `
+                    <defs>
+                        <linearGradient id="maruGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fef08a" />
+                            <stop offset="50%" stop-color="#facc15" />
+                            <stop offset="100%" stop-color="#f59e0b" />
+                        </linearGradient>
+                    </defs>
+                    <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(0,0,0,0.65)" stroke-width="20" class="anim-maru-svg" />
+                    <circle cx="60" cy="60" r="46" fill="none" stroke="url(#maruGrad)" stroke-width="14" stroke-linecap="round"
+                        style="filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.95));" class="anim-maru-svg" />
+                `;
+            } else {
+                ripple.className = 'absolute inset-0 rounded-full border-4 border-rose-500 shadow-[0_0_25px_#f43f5e] anim-ripple';
+                svg.innerHTML = `
+                    <defs>
+                        <linearGradient id="batsuGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fda4af" />
+                            <stop offset="45%" stop-color="#f43f5e" />
+                            <stop offset="100%" stop-color="#be123c" />
+                        </linearGradient>
+                    </defs>
+                    <g class="anim-batsu-svg" style="filter: drop-shadow(0 0 14px rgba(244, 63, 94, 0.95));">
+                        <line x1="24" y1="24" x2="96" y2="96" stroke="rgba(0,0,0,0.7)" stroke-width="22" stroke-linecap="round" />
+                        <line x1="96" y1="24" x2="24" y2="96" stroke="rgba(0,0,0,0.7)" stroke-width="22" stroke-linecap="round" />
+                        <line x1="24" y1="24" x2="96" y2="96" stroke="url(#batsuGrad)" stroke-width="15" stroke-linecap="round" />
+                        <line x1="96" y1="24" x2="24" y2="96" stroke="url(#batsuGrad)" stroke-width="15" stroke-linecap="round" />
+                    </g>
+                `;
             }
         }
 
@@ -878,7 +1003,6 @@
                     cart.style.transform = `translate(calc(-50% + ${trolleyLeanX}px), 0px) rotate(${tilt}deg)`;
                 }
 
-                // 洞窟背景グラデーション（クイズ時はパープル系に変化！）
                 const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
                 if (isQuiz) {
                     bgGrad.addColorStop(0, '#090218');
@@ -892,7 +1016,6 @@
                 ctx.fillStyle = bgGrad;
                 ctx.fillRect(0, 0, w, h);
 
-                // 壁面スピードライト
                 for (let i = 0; i < 6; i++) {
                     const progress = ((i * 40 + trackOffset) % 240) / 240;
                     const y = h * 0.25 + Math.pow(progress, 1.8) * (h * 0.75);
@@ -908,14 +1031,12 @@
                     ctx.fill();
                 }
 
-                // Y字分岐レール
                 const vanishY = h * 0.28;
                 const splitY = h * 0.62;
                 const leftTopX = w * 0.26;
                 const rightTopX = w * 0.74;
                 const centerBotX = w * 0.5;
 
-                // 枕木
                 ctx.strokeStyle = isQuiz ? '#3b0764' : '#451a03';
                 for (let i = 0; i < 8; i++) {
                     const p = ((i * 30 + trackOffset) % 240) / 240;
@@ -943,7 +1064,6 @@
                     }
                 }
 
-                // レール本体
                 function drawBranchRail(topX, isSelected) {
                     ctx.strokeStyle = isSelected ? '#fde047' : '#64748b';
                     ctx.lineWidth = isSelected ? 4.5 : 2.5;
@@ -977,7 +1097,6 @@
                     drawBranchRail(rightTopX, true);
                 }
 
-                // 車輪の火花パーティクル
                 if (Math.random() < 0.45) {
                     sparks.push({
                         x: centerBotX + trolleyLeanX + (Math.random() - 0.5) * 40,
@@ -1122,7 +1241,8 @@
             const stage = gameStageList[currentStageIndex];
             const cart = document.getElementById('trolley-cart');
             const rushOverlay = document.getElementById('trolley-rush-overlay');
-            const judgeSymbol = document.getElementById('trolley-judge-symbol');
+            const motionBox = document.getElementById('trolley-judge-motion');
+            const rushText = document.getElementById('trolley-rush-text');
             const rushAnswer = document.getElementById('trolley-rush-answer');
             const rushSub = document.getElementById('trolley-rush-sub');
             const qBox = document.getElementById('trolley-question-box');
@@ -1130,7 +1250,6 @@
             const signLeft = document.getElementById('sign-left');
             const signRight = document.getElementById('sign-right');
 
-            // 看板の装飾をリセット
             if (signLeft) {
                 signLeft.className = 'cursor-pointer absolute top-3 left-3 sm:left-6 w-[43%] bg-gradient-to-b from-emerald-600/95 to-emerald-900/95 border-2 border-emerald-300 rounded-2xl p-2.5 sm:p-3 text-center shadow-2xl transition-all duration-200 z-10';
             }
@@ -1146,9 +1265,11 @@
                 rushOverlay.style.opacity = '0';
                 rushOverlay.className = 'absolute inset-0 bg-amber-400/20 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 text-center opacity-0 pointer-events-none transition-opacity duration-200 z-30';
             }
-            if (judgeSymbol) {
-                judgeSymbol.classList.add('hidden');
-                judgeSymbol.classList.remove('animate-judge-pop');
+            if (motionBox) {
+                motionBox.classList.add('hidden');
+            }
+            if (rushText) {
+                rushText.classList.remove('anim-judge-text');
             }
             if (rushAnswer) rushAnswer.classList.add('hidden');
             if (rushSub) rushSub.classList.add('hidden');
@@ -1231,7 +1352,6 @@
             const stage = gameStageList[currentStageIndex];
             const cart = document.getElementById('trolley-cart');
             const rushOverlay = document.getElementById('trolley-rush-overlay');
-            const judgeSymbol = document.getElementById('trolley-judge-symbol');
             const rushText = document.getElementById('trolley-rush-text');
             const rushAnswer = document.getElementById('trolley-rush-answer');
             const rushSub = document.getElementById('trolley-rush-sub');
@@ -1249,7 +1369,6 @@
                 const chosenText = side === 'LEFT' ? stage.leftText : stage.rightText;
                 const correctText = stage.correctSide === 'LEFT' ? stage.leftText : stage.rightText;
 
-                // 履歴に保存
                 quizHistory.push({
                     question: stage.question,
                     chosenText,
@@ -1267,68 +1386,66 @@
                     signLeft?.classList.add('opacity-40');
                 }
 
-                if (isCorrect) {
-                    quizCorrectCount++;
-                    document.getElementById('trolley-quiz-combo').textContent = `雑学正解: ${quizCorrectCount} / ${quizTotalCount}`;
-                    if (canvas) {
-                        spawnSparks(canvas.width / 2, canvas.height * 0.45, '#fde047', 40);
-                    }
-                    if (rushOverlay) {
-                        rushOverlay.className = 'absolute inset-0 bg-emerald-900/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 text-center opacity-100 pointer-events-none transition-opacity duration-200 z-30';
-                    }
-                    if (judgeSymbol) {
-                        judgeSymbol.textContent = '⭕';
-                        judgeSymbol.className = 'font-game text-6xl sm:text-7xl leading-none mb-1 drop-shadow-[0_0_20px_rgba(250,204,21,0.95)] animate-judge-pop';
-                    }
-                    if (rushText) {
-                        rushText.textContent = '大正解！！突破！';
-                        rushText.className = 'font-game text-2xl sm:text-3xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider';
-                    }
-                    if (rushAnswer) {
-                        rushAnswer.textContent = `正解：${correctText}`;
-                        rushAnswer.className = 'font-game text-xs sm:text-sm text-emerald-300 bg-slate-950/90 border border-emerald-400/70 px-3 py-1 rounded-full mt-1.5';
-                    }
-                } else {
-                    if (gameScreen) {
-                        gameScreen.classList.remove('animate-shake');
-                        void gameScreen.offsetWidth;
-                        gameScreen.classList.add('animate-shake');
-                    }
-                    if (canvas) {
-                        spawnSparks(canvas.width / 2, canvas.height * 0.5, '#f43f5e', 40);
-                    }
-                    if (rushOverlay) {
-                        rushOverlay.className = 'absolute inset-0 bg-rose-950/70 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 text-center opacity-100 pointer-events-none transition-opacity duration-200 z-30';
-                    }
-                    if (judgeSymbol) {
-                        judgeSymbol.textContent = '❌';
-                        judgeSymbol.className = 'font-game text-6xl sm:text-7xl leading-none mb-1 drop-shadow-[0_0_20px_rgba(244,63,94,0.95)] animate-judge-pop';
-                    }
-                    if (rushText) {
-                        rushText.textContent = '不正解…！！';
-                        rushText.className = 'font-game text-2xl sm:text-3xl text-rose-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider';
-                    }
-                    if (rushAnswer) {
-                        rushAnswer.textContent = `正解は「${correctText}」でした！`;
-                        rushAnswer.className = 'font-game text-xs sm:text-sm text-amber-300 bg-slate-950/95 border border-amber-400/80 px-3 py-1 rounded-full mt-1.5';
-                    }
-                }
-
-                if (rushSub) {
-                    rushSub.textContent = `💡 ${stage.explanation}`;
-                    rushSub.classList.remove('hidden');
-                }
-
+                // まずトロッコ突入モーション
                 if (cart) {
                     const destX = side === 'LEFT' ? -110 : 110;
                     cart.style.transform = `translate(calc(-50% + ${destX}px), -140px) scale(0.35)`;
                     cart.style.opacity = '0';
                 }
 
+                // 突入直後（180ms後）に○×モーションをドンッと発動！
+                setTimeout(() => {
+                    triggerQuizJudgeMotion(isCorrect);
+
+                    if (isCorrect) {
+                        quizCorrectCount++;
+                        document.getElementById('trolley-quiz-combo').textContent = `雑学正解: ${quizCorrectCount} / ${quizTotalCount}`;
+                        if (canvas) {
+                            spawnSparks(canvas.width / 2, canvas.height * 0.45, '#fde047', 45);
+                        }
+                        if (rushOverlay) {
+                            rushOverlay.className = 'absolute inset-0 bg-emerald-950/65 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 text-center opacity-100 pointer-events-none transition-opacity duration-200 z-30';
+                        }
+                        if (rushText) {
+                            rushText.textContent = '大正解！！突破！';
+                            rushText.className = 'font-game text-2xl sm:text-3xl text-yellow-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider anim-judge-text';
+                        }
+                        if (rushAnswer) {
+                            rushAnswer.textContent = `正解：${correctText}`;
+                            rushAnswer.className = 'font-game text-xs sm:text-sm text-emerald-300 bg-slate-950/90 border border-emerald-400/70 px-3 py-1 rounded-full mt-1.5 anim-judge-text';
+                        }
+                    } else {
+                        if (gameScreen) {
+                            gameScreen.classList.remove('animate-shake');
+                            void gameScreen.offsetWidth;
+                            gameScreen.classList.add('animate-shake');
+                        }
+                        if (canvas) {
+                            spawnSparks(canvas.width / 2, canvas.height * 0.5, '#f43f5e', 45);
+                        }
+                        if (rushOverlay) {
+                            rushOverlay.className = 'absolute inset-0 bg-rose-950/75 backdrop-blur-[2px] flex flex-col items-center justify-center p-3 text-center opacity-100 pointer-events-none transition-opacity duration-200 z-30';
+                        }
+                        if (rushText) {
+                            rushText.textContent = '不正解…！！';
+                            rushText.className = 'font-game text-2xl sm:text-3xl text-rose-300 drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)] tracking-wider anim-judge-text';
+                        }
+                        if (rushAnswer) {
+                            rushAnswer.textContent = `正解は「${correctText}」でした！`;
+                            rushAnswer.className = 'font-game text-xs sm:text-sm text-amber-300 bg-slate-950/95 border border-amber-400/80 px-3 py-1 rounded-full mt-1.5 anim-judge-text';
+                        }
+                    }
+
+                    if (rushSub) {
+                        rushSub.textContent = `💡 ${stage.explanation}`;
+                        rushSub.className = 'font-bold text-[11px] sm:text-xs text-white bg-slate-950/90 px-3.5 py-1.5 rounded-xl mt-1.5 max-w-[92%] leading-snug border border-slate-700 anim-judge-text';
+                    }
+                }, 180);
+
                 setTimeout(() => {
                     currentStageIndex++;
                     renderTrolleyStage();
-                }, 2000);
+                }, 2150);
             } else {
                 const ansVal = side === 'LEFT' ? 'O' : 'X';
                 gameAnswers[stage.candId] = ansVal;

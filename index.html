@@ -71,6 +71,26 @@
             animation: pulse-green 1.5s infinite;
         }
 
+        /* 確定カレンダー：今日の日付の発光アニメーション */
+        @keyframes today-glow {
+            0%, 100% {
+                box-shadow: 0 0 10px rgba(251, 191, 36, 0.55), inset 0 0 10px rgba(251, 191, 36, 0.2);
+                border-color: rgba(251, 191, 36, 0.95);
+            }
+            50% {
+                box-shadow: 0 0 24px rgba(253, 224, 71, 0.95), inset 0 0 16px rgba(251, 191, 36, 0.35);
+                border-color: #fef08a;
+            }
+        }
+        .today-glow {
+            animation: today-glow 2s ease-in-out infinite;
+            background: linear-gradient(145deg, rgba(245, 158, 11, 0.16), rgba(15, 23, 42, 0.85)) !important;
+        }
+        body.light-mode .today-glow {
+            background: linear-gradient(145deg, rgba(254, 243, 199, 0.95), rgba(255, 255, 255, 0.95)) !important;
+            box-shadow: 0 0 16px rgba(217, 119, 6, 0.35), inset 0 0 8px rgba(245, 158, 11, 0.18) !important;
+        }
+
         /* トロッコのガタゴト振動アニメーション */
         @keyframes trolley-rumble {
             0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -392,6 +412,55 @@
             </div>
 
             <p class="text-[11px] text-slate-400">この画面は閉じて大丈夫です。修正したい場合はページを再読み込みして同じ名前で回答し直してください。</p>
+        </div>
+    </div>
+
+    <!-- ================= モーダル: 確定カレンダー予定の詳細・削除 ================= -->
+    <div id="event-detail-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden" onclick="if(event.target === this) closeEventDetailModal()">
+        <div class="bg-slate-900 border-2 border-amber-500/50 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+                <h3 class="font-game text-base text-amber-400 flex items-center gap-2">
+                    <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                    確定スケジュールの詳細
+                </h3>
+                <button onclick="closeEventDetailModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-xs">
+                <div>
+                    <div class="text-[11px] font-bold text-slate-400 mb-1">イベント件名</div>
+                    <div id="detail-event-title" class="font-game text-base text-slate-100"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                        <div class="text-[10px] font-bold text-slate-400 mb-0.5">確定日付</div>
+                        <div id="detail-event-date" class="font-bold text-amber-300"></div>
+                    </div>
+                    <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                        <div class="text-[10px] font-bold text-slate-400 mb-0.5">時間帯</div>
+                        <div id="detail-event-time" class="font-bold text-emerald-300"></div>
+                    </div>
+                </div>
+                <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                    <div class="text-[10px] font-bold text-slate-400 mb-0.5">カテゴリ</div>
+                    <div id="detail-event-category" class="font-bold text-indigo-300"></div>
+                </div>
+                <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                    <div class="text-[10px] font-bold text-slate-400 mb-1">メモ</div>
+                    <div id="detail-event-memo" class="text-slate-200 leading-relaxed whitespace-pre-wrap"></div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+                    <button id="detail-delete-btn" onclick="deleteSelectedEvent()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/40 font-bold transition-all">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>この予定を削除</span>
+                    </button>
+                    <button onclick="closeEventDetailModal()" class="px-4 py-2 rounded-xl border border-slate-700 text-slate-300 font-bold hover:bg-slate-800">
+                        閉じる
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -1023,6 +1092,7 @@
         let polls = [];
         let events = [];
         let calCurrentDate = new Date();
+        let selectedEventId = null;
         let isSavingPoll = false;
 
         let isPickerOpen = false;
@@ -1034,6 +1104,12 @@
         let confirmedCandidates = [];
 
         const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+        const CATEGORY_LABELS = {
+            event: 'イベント・親睦会',
+            meeting: 'ミーティング・打ち合わせ',
+            practice: '練習・活動',
+            other: 'その他'
+        };
 
         function initAdminListeners() {
             onSnapshot(getRoomCollection('polls'), (snap) => {
@@ -1065,6 +1141,7 @@
                 viewCal.classList.remove('hidden');
                 btnCal.className = "flex-1 flex items-center justify-center lg:justify-start gap-2.5 px-3.5 py-3 rounded-xl font-bold text-xs sm:text-sm transition-all bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow-md";
                 btnPolls.className = "flex-1 flex items-center justify-center lg:justify-start gap-2.5 px-3.5 py-3 rounded-xl font-bold text-xs sm:text-sm transition-all text-slate-400 hover:text-slate-200 hover:bg-slate-800/60";
+                renderCalendar();
             }
         }
 
@@ -1305,6 +1382,13 @@
             const m = String(d.getMonth() + 1).padStart(2, '0');
             const day = String(d.getDate()).padStart(2, '0');
             return `${y}-${m}-${day}`;
+        }
+
+        function formatLocalDate(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
         }
 
         function buildDisplayDatetime(dateVal, startVal, endVal) {
@@ -1616,6 +1700,48 @@
             }
         }
 
+        function openEventDetailModal(eventId) {
+            const ev = events.find(e => e.id === eventId);
+            if (!ev) return;
+
+            selectedEventId = eventId;
+            document.getElementById('detail-event-title').textContent = ev.title || '(無題)';
+            document.getElementById('detail-event-date').textContent = ev.date || '-';
+            document.getElementById('detail-event-time').textContent = ev.time || '指定なし';
+            document.getElementById('detail-event-category').textContent = CATEGORY_LABELS[ev.category] || ev.category || 'その他';
+            document.getElementById('detail-event-memo').textContent = ev.memo || 'メモはありません';
+
+            document.getElementById('event-detail-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeEventDetailModal() {
+            selectedEventId = null;
+            document.getElementById('event-detail-modal').classList.add('hidden');
+        }
+
+        async function deleteSelectedEvent() {
+            if (!selectedEventId) return;
+            const ev = events.find(e => e.id === selectedEventId);
+            const title = ev ? ev.title : 'この予定';
+
+            if (!confirm(`確定カレンダーから「${title}」を削除しますか？`)) {
+                return;
+            }
+
+            const btn = document.getElementById('detail-delete-btn');
+            if (btn) btn.disabled = true;
+
+            try {
+                await deleteDoc(getRoomDoc('events', selectedEventId));
+                closeEventDetailModal();
+            } catch (err) {
+                alert('削除に失敗しました: ' + err.message);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
         function renderCalendar() {
             const year = calCurrentDate.getFullYear();
             const month = calCurrentDate.getMonth();
@@ -1623,6 +1749,7 @@
 
             const firstDay = new Date(year, month, 1).getDay();
             const totalDays = new Date(year, month + 1, 0).getDate();
+            const todayStr = formatLocalDate(new Date());
             const grid = document.getElementById('calendar-grid-cells');
             grid.innerHTML = '';
 
@@ -1632,21 +1759,37 @@
 
             for (let day = 1; day <= totalDays; day++) {
                 const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isToday = dateStr === todayStr;
                 const dayEvts = events.filter(e => e.date === dateStr);
 
                 const cell = document.createElement('div');
-                cell.className = 'min-h-[70px] p-1.5 bg-slate-950/60 rounded-xl border border-slate-800 flex flex-col justify-between';
-                
+                cell.className = `min-h-[76px] p-1.5 rounded-xl border flex flex-col justify-between transition-all ${
+                    isToday
+                        ? 'today-glow border-amber-400 ring-2 ring-amber-400/70'
+                        : 'bg-slate-950/60 border-slate-800'
+                }`;
+
                 cell.innerHTML = `
-                    <div class="text-xs font-bold text-slate-400 mb-1">${day}</div>
-                    <div class="space-y-1 overflow-hidden flex-1">
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                        <span class="text-xs font-black ${isToday ? 'text-amber-300' : 'text-slate-400'}">${day}</span>
+                        ${isToday ? '<span class="text-[9px] font-game px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 shadow">TODAY</span>' : ''}
+                    </div>
+                    <div class="space-y-1 overflow-y-auto max-h-20 flex-1">
                         ${dayEvts.map(ev => `
-                            <div class="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] p-1 rounded font-bold truncate">
+                            <button type="button" data-event-id="${escapeHtml(ev.id)}" class="cal-event-item w-full text-left bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/40 text-[10px] p-1 rounded font-bold truncate transition-all cursor-pointer">
                                 ${escapeHtml(ev.title)}
-                            </div>
+                            </button>
                         `).join('')}
                     </div>
                 `;
+
+                cell.querySelectorAll('.cal-event-item').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const evId = btn.getAttribute('data-event-id');
+                        openEventDetailModal(evId);
+                    });
+                });
+
                 grid.appendChild(cell);
             }
         }
@@ -1680,6 +1823,9 @@
         window.closeCreatePollModal = closeCreatePollModal;
         window.addCandidateRow = addCandidateRow;
         window.handleSavePoll = handleSavePoll;
+        window.openEventDetailModal = openEventDetailModal;
+        window.closeEventDetailModal = closeEventDetailModal;
+        window.deleteSelectedEvent = deleteSelectedEvent;
         window.calPrevMonth = calPrevMonth;
         window.calNextMonth = calNextMonth;
         window.calGoToday = calGoToday;
@@ -1743,6 +1889,10 @@
             });
 
             window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeEventDetailModal();
+                }
+
                 const modal = document.getElementById('trolley-game-modal');
                 if (modal.classList.contains('hidden')) return;
 

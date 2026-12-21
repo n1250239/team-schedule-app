@@ -71,24 +71,15 @@
             animation: pulse-green 1.5s infinite;
         }
 
-        /* 確定カレンダー：今日の日付の発光アニメーション */
-        @keyframes today-glow {
-            0%, 100% {
-                box-shadow: 0 0 10px rgba(251, 191, 36, 0.55), inset 0 0 10px rgba(251, 191, 36, 0.2);
-                border-color: rgba(251, 191, 36, 0.95);
-            }
-            50% {
-                box-shadow: 0 0 24px rgba(253, 224, 71, 0.95), inset 0 0 16px rgba(251, 191, 36, 0.35);
-                border-color: #fef08a;
-            }
-        }
+        /* 確定カレンダー：今日の日付の静的ハイライト */
         .today-glow {
-            animation: today-glow 2s ease-in-out infinite;
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.45), inset 0 0 10px rgba(251, 191, 36, 0.16);
+            border-color: rgba(251, 191, 36, 0.9) !important;
             background: linear-gradient(145deg, rgba(245, 158, 11, 0.16), rgba(15, 23, 42, 0.85)) !important;
         }
         body.light-mode .today-glow {
             background: linear-gradient(145deg, rgba(254, 243, 199, 0.95), rgba(255, 255, 255, 0.95)) !important;
-            box-shadow: 0 0 16px rgba(217, 119, 6, 0.35), inset 0 0 8px rgba(245, 158, 11, 0.18) !important;
+            box-shadow: 0 0 14px rgba(217, 119, 6, 0.3), inset 0 0 8px rgba(245, 158, 11, 0.16) !important;
         }
 
         /* トロッコのガタゴト振動アニメーション */
@@ -1364,7 +1355,7 @@
                 date: dateStr,
                 time: chosenDatetime.replace(dateStr, '').replace(/^\(.\)/, '').trim(),
                 category: poll.category || 'event',
-                memo: `トロッコ調整「${poll.title}」にて確定`,
+                memo: poll.note || '',
                 createdAt: new Date().toISOString()
             });
 
@@ -1772,7 +1763,6 @@
                 cell.innerHTML = `
                     <div class="flex items-center justify-between gap-1 mb-1">
                         <span class="text-xs font-black ${isToday ? 'text-amber-300' : 'text-slate-400'}">${day}</span>
-                        ${isToday ? '<span class="text-[9px] font-game px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 shadow">TODAY</span>' : ''}
                     </div>
                     <div class="space-y-1 overflow-y-auto max-h-20 flex-1">
                         ${dayEvts.map(ev => `

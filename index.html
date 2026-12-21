@@ -1013,7 +1013,7 @@
             const nameInput = document.getElementById('guest-name-input').value.trim();
             if (!nameInput || !guestTargetPoll) return;
 
-            setCookie('trolley_guest_name', nameInput, 90);
+            setCookie('trolley_guest_name', nameInput, 30);
             startTrolleyGame(guestTargetPoll, nameInput, true);
         }
 

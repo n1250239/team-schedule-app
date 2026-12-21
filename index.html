@@ -70,6 +70,23 @@
             animation: pulse-green 1.5s infinite;
         }
 
+        /* 作成ボタン用：矢印スライド＆光沢シマー */
+        @keyframes arrow-slide-x {
+            0%, 100% { transform: translateX(0px); }
+            50% { transform: translateX(6px); }
+        }
+        .animate-arrow-x {
+            animation: arrow-slide-x 0.9s ease-in-out infinite;
+        }
+
+        @keyframes cta-pulse-ring {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.55), 0 10px 25px rgba(245, 158, 11, 0.35); }
+            50% { box-shadow: 0 0 0 10px rgba(250, 204, 21, 0), 0 14px 32px rgba(245, 158, 11, 0.55); }
+        }
+        .cta-create-glow {
+            animation: cta-pulse-ring 1.9s ease-in-out infinite;
+        }
+
         /* トロッコのガタゴト振動アニメーション */
         @keyframes trolley-rumble {
             0%, 100% { transform: translateY(0px) rotate(0deg); }
@@ -325,9 +342,10 @@
                     <span id="theme-label" class="hidden sm:inline">ライトモード</span>
                 </button>
 
-                <button onclick="openCreatePollModal()" class="flex items-center gap-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-game px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow-lg shadow-amber-500/20 active:scale-95 transition-all">
+                <button onclick="openCreatePollModal()" class="cta-create-glow flex items-center gap-1.5 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-game px-4 py-2 rounded-xl text-xs sm:text-sm active:scale-95 transition-all border-2 border-yellow-100">
                     <i data-lucide="sparkles" class="w-4 h-4"></i>
-                    <span>新・トロッコ調整</span>
+                    <span>日程調整作成</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 animate-arrow-x stroke-[3]"></i>
                 </button>
             </div>
         </div>
@@ -338,23 +356,26 @@
         
         <!-- 左側ナビゲーション -->
         <aside class="w-full lg:w-64 flex flex-col gap-5 shrink-0">
-            <!-- 自分専用の幹事URL保存ボックス -->
-            <div class="bg-slate-900 rounded-2xl p-4 border border-amber-500/30 shadow-xl space-y-2.5 text-xs">
+            <!-- 幹事専用管理URL（ゲーム招待URLと明確に区別） -->
+            <div class="bg-slate-900 rounded-2xl p-4 border border-slate-700/80 shadow-xl space-y-2.5 text-xs">
                 <div class="flex items-center justify-between">
-                    <h3 class="font-bold text-amber-400 flex items-center gap-1.5 font-game">
-                        <i data-lucide="key-round" class="w-4 h-4"></i> 自分の幹事URL
+                    <h3 class="font-bold text-slate-300 flex items-center gap-1.5 font-game">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-slate-400"></i> 幹事管理URL
                     </h3>
                     <button onclick="createNewRoom()" class="text-[10px] text-slate-400 hover:text-white underline">
-                        ＋新規作成
+                        ＋別ルーム
                     </button>
                 </div>
+                <span class="inline-block text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700 px-2 py-0.5 rounded">
+                    ⚠ メンバーには送らないでください
+                </span>
                 <p class="text-[11px] text-slate-400 leading-relaxed">
-                    Cookieに自動保存済みです。別端末で開く場合はこのURLをコピーしてください。
+                    集計・確定を行う幹事専用の画面URLです（Cookie保存済み）。
                 </p>
                 <div class="flex items-center gap-1.5">
-                    <input type="text" id="admin-room-url-input" readonly onclick="this.select()" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-200 font-mono select-all focus:outline-none">
-                    <button onclick="copyAdminUrl()" class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-[11px] shrink-0">
-                        コピー
+                    <input type="text" id="admin-room-url-input" readonly onclick="this.select()" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-300 font-mono select-all focus:outline-none">
+                    <button onclick="copyAdminUrl()" class="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold rounded-lg text-[11px] shrink-0">
+                        管理URL複写
                     </button>
                 </div>
             </div>
@@ -365,8 +386,8 @@
                     <i data-lucide="share-2" class="w-4 h-4 text-indigo-400"></i> 遊び方＆集計
                 </h3>
                 <ol class="list-decimal list-inside space-y-1.5 text-slate-300 text-[11px] leading-relaxed">
-                    <li><span class="text-amber-400 font-bold">「新・トロッコ調整」</span>で候補日と<span class="text-purple-300 font-bold">雑学クイズジャンル</span>を設定！</li>
-                    <li>発行と同時に<span class="text-emerald-400 font-bold">招待文＆URLが自動コピー</span>されるのでメンバーに送信！</li>
+                    <li><span class="text-amber-400 font-bold">「日程調整作成」</span>で候補日と<span class="text-purple-300 font-bold">雑学クイズ</span>を設定！</li>
+                    <li>カード内の<span class="text-emerald-400 font-bold">「ゲーム招待URLをコピー」</span>でメンバーへ送信！</li>
                     <li>回答が集まると<span class="text-amber-300 font-bold">爆速順・参加率・クイズ王ランキング</span>が自動生成されます！</li>
                 </ol>
             </div>
@@ -375,15 +396,22 @@
         <!-- 右側メインコンテンツ -->
         <section class="flex-1 flex flex-col gap-4 min-w-0">
             <div id="view-polls-container" class="space-y-4 flex-1 flex flex-col">
-                <div class="bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-800 shadow-xl flex items-center justify-between flex-wrap gap-3">
+                <!-- 目立つ日程調整作成ヒーローバナー -->
+                <div class="bg-gradient-to-r from-amber-500/20 via-yellow-500/15 to-rose-500/15 rounded-2xl p-4 sm:p-5 border-2 border-amber-400/70 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h2 class="font-game text-base sm:text-lg text-amber-400 flex items-center gap-2">
+                        <h2 class="font-game text-base sm:text-lg text-amber-400 flex items-center gap-2 flex-wrap">
                             <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
                             トロッコ日程調整・回答＆ランキング集計
-                            <span id="badge-active-polls" class="bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-xs font-sans font-black">0</span>
+                            <span id="badge-active-polls" class="bg-amber-500/25 text-amber-300 border border-amber-400/50 px-2.5 py-0.5 rounded-full text-xs font-sans font-black">0</span>
                         </h2>
-                        <p class="text-xs text-slate-400 mt-1">招待メッセージをメンバーに送って、回答結果とランキングをチェックしよう！</p>
+                        <p class="text-xs text-slate-300 mt-1">まずは日程調整を作成し、発行された<strong>ゲーム招待URL</strong>をメンバーに送ろう！</p>
                     </div>
+
+                    <button onclick="openCreatePollModal()" class="cta-create-glow shrink-0 flex items-center justify-center gap-2 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-game px-5 py-3.5 rounded-2xl text-sm border-2 border-yellow-100 active:scale-95 transition-all">
+                        <i data-lucide="plus-circle" class="w-5 h-5 stroke-[2.5]"></i>
+                        <span>日程調整を作成する</span>
+                        <i data-lucide="arrow-right" class="w-5 h-5 animate-arrow-x stroke-[3]"></i>
+                    </button>
                 </div>
 
                 <div id="polls-list-wrapper" class="space-y-5 flex-1">
@@ -934,7 +962,6 @@
 
             motionBox.classList.remove('hidden');
 
-            // アニメーション再始動のためにクラスをリセット
             ripple.classList.remove('anim-ripple');
             void ripple.offsetWidth;
 
@@ -1377,7 +1404,6 @@
                     explanation: stage.explanation
                 });
 
-                // 正解側の看板を黄金強調、不正解側を暗くする
                 if (stage.correctSide === 'LEFT') {
                     signLeft?.classList.add('ring-4', 'ring-yellow-300', 'scale-105');
                     signRight?.classList.add('opacity-40');
@@ -1386,14 +1412,12 @@
                     signLeft?.classList.add('opacity-40');
                 }
 
-                // まずトロッコ突入モーション
                 if (cart) {
                     const destX = side === 'LEFT' ? -110 : 110;
                     cart.style.transform = `translate(calc(-50% + ${destX}px), -140px) scale(0.35)`;
                     cart.style.opacity = '0';
                 }
 
-                // 突入直後（180ms後）に○×モーションをドンッと発動！
                 setTimeout(() => {
                     triggerQuizJudgeMotion(isCorrect);
 
@@ -1858,9 +1882,9 @@
             const roomId = getActiveRoomId();
             const adminUrl = `${window.location.origin}${window.location.pathname}?room=${roomId}`;
             navigator.clipboard.writeText(adminUrl).then(() => {
-                alert(`あなた専用の幹事メニューURLをコピーしました！\nブックマーク等に保存してお使いください：\n\n${adminUrl}`);
+                alert(`【幹事専用・管理URL】をコピーしました！\nメンバーには送らず、ご自身のブックマーク等に保存してください：\n\n${adminUrl}`);
             }).catch(() => {
-                prompt("以下の幹事メニューURLをコピーして保存してください：", adminUrl);
+                prompt("以下の幹事専用・管理URLをコピーして保存してください：", adminUrl);
             });
         }
 
@@ -1882,9 +1906,9 @@
             const inviteText = `🚂 ${organizer}から「${title}」のトロッコゲームが届きました！\n参加できる日程のレールを選んで出発しよう👇\n${shareUrl}`;
 
             navigator.clipboard.writeText(inviteText).then(() => {
-                alert(`招待メッセージとURLをコピーしました！LINE等にそのまま貼り付けて共有してください：\n\n${inviteText}`);
+                alert(`【メンバー配布用・ゲーム招待URL】をコピーしました！LINE等にそのまま貼り付けて共有してください：\n\n${inviteText}`);
             }).catch(() => {
-                prompt("以下の招待メッセージをコピーして共有してください：", inviteText);
+                prompt("以下のゲーム招待メッセージをコピーして共有してください：", inviteText);
             });
         }
 
@@ -1958,11 +1982,17 @@
 
             if (polls.length === 0) {
                 container.innerHTML = `
-                    <div class="bg-slate-900 rounded-3xl p-8 border border-slate-800 text-center space-y-3">
-                        <i data-lucide="train-front" class="w-12 h-12 text-amber-500/40 mx-auto"></i>
-                        <p class="text-slate-400 font-bold text-sm">現在、進行中のトロッコ日程調整はありません</p>
-                        <button onclick="openCreatePollModal()" class="px-4 py-2 bg-amber-500 text-slate-950 font-game rounded-xl text-xs">
-                            新しい調整を作成する
+                    <div class="bg-slate-900 rounded-3xl p-8 border-2 border-dashed border-amber-500/50 text-center space-y-4">
+                        <div class="flex items-center justify-center gap-2 text-amber-400 font-game text-sm">
+                            <i data-lucide="arrow-down" class="w-5 h-5 animate-bounce"></i>
+                            <span>まずはここからスタート！</span>
+                            <i data-lucide="arrow-down" class="w-5 h-5 animate-bounce"></i>
+                        </div>
+                        <p class="text-slate-300 font-bold text-sm">まだトロッコ日程調整がありません</p>
+                        <button onclick="openCreatePollModal()" class="cta-create-glow inline-flex items-center gap-2 px-6 py-3.5 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-slate-950 font-game rounded-2xl text-sm border-2 border-yellow-100">
+                            <i data-lucide="sparkles" class="w-5 h-5"></i>
+                            <span>日程調整を作成する</span>
+                            <i data-lucide="arrow-right" class="w-5 h-5 animate-arrow-x stroke-[3]"></i>
                         </button>
                     </div>
                 `;
@@ -2032,31 +2062,26 @@
                                 <span class="text-emerald-400">回答人数: ${responseCount}名</span>
                             </div>
                         </div>
-
-                        <div class="flex flex-wrap items-center gap-2">
-                            ${!poll.isDetermined ? `
-                                <button onclick="copyInviteUrl('${poll.id}')" class="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500/20 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 font-bold rounded-xl text-xs transition-all">
-                                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
-                                    <span>招待文＆URLコピー</span>
-                                </button>
-                            ` : `
-                                <button onclick="copyResultShareText('${poll.id}')" class="flex items-center gap-1.5 px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-game rounded-xl text-xs shadow-lg shadow-amber-500/20 transition-all">
-                                    <i data-lucide="trophy" class="w-3.5 h-3.5"></i>
-                                    <span>確定リザルトを共有コピー</span>
-                                </button>
-                            `}
-                        </div>
                     </div>
 
-                    <!-- URLバー -->
-                    <div class="bg-slate-950/90 p-2.5 rounded-xl border ${poll.isDetermined ? 'border-amber-500/30' : 'border-emerald-500/30'} flex items-center gap-2">
-                        <span class="text-[11px] font-bold ${poll.isDetermined ? 'text-amber-400' : 'text-emerald-400'} shrink-0">
-                            ${poll.isDetermined ? 'リザルトURL:' : '回答用URL:'}
-                        </span>
-                        <input type="text" readonly value="${shareUrl}" onclick="this.select()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 font-mono select-all focus:outline-none">
-                        <button onclick="${poll.isDetermined ? `copyResultShareText('${poll.id}')` : `copyInviteUrl('${poll.id}')`}" class="px-3 py-1.5 ${poll.isDetermined ? 'bg-amber-500 hover:bg-amber-400' : 'bg-emerald-500 hover:bg-emerald-400'} text-slate-950 font-bold rounded-lg text-xs shrink-0 transition-all">
-                            コピー
-                        </button>
+                    <!-- ゲーム招待URLバー（幹事管理URLと明確に区別） -->
+                    <div class="${poll.isDetermined ? 'bg-amber-500/10 border-2 border-amber-400/70' : 'bg-emerald-500/10 border-2 border-emerald-400/70'} p-3 rounded-2xl space-y-2 shadow-lg">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <span class="text-xs font-game ${poll.isDetermined ? 'text-amber-300' : 'text-emerald-300'} flex items-center gap-1.5">
+                                <i data-lucide="gamepad-2" class="w-4 h-4"></i>
+                                ${poll.isDetermined ? 'メンバー配布用・確定リザルトURL' : 'メンバー配布用・ゲーム招待URL（このURLを送る！）'}
+                            </span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-950/70 text-slate-300 border border-slate-700">
+                                幹事URLとは別物です
+                            </span>
+                        </div>
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <input type="text" readonly value="${shareUrl}" onclick="this.select()" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono select-all focus:outline-none">
+                            <button onclick="${poll.isDetermined ? `copyResultShareText('${poll.id}')` : `copyInviteUrl('${poll.id}')`}" class="px-4 py-2.5 ${poll.isDetermined ? 'bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-yellow-300 hover:to-amber-400' : 'bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300'} text-slate-950 font-game rounded-xl text-xs shrink-0 transition-all flex items-center justify-center gap-1.5 shadow-md active:scale-95">
+                                <i data-lucide="copy" class="w-4 h-4 stroke-[2.5]"></i>
+                                <span>${poll.isDetermined ? 'リザルト文面をコピー' : 'ゲーム招待URLをコピー'}</span>
+                            </button>
+                        </div>
                     </div>
 
                     ${poll.note ? `<p class="text-xs text-slate-300 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">${escapeHtml(poll.note)}</p>` : ''}
@@ -2135,7 +2160,7 @@
                 confirmedDatetime: chosenDatetime
             }, { merge: true });
 
-            alert(`「${chosenDatetime}」で日程を確定しました！\n回答用URLがゲームリザルト画面に切り替わりました。「確定リザルトを共有コピー」ボタンからみんなに通知できます！`);
+            alert(`「${chosenDatetime}」で日程を確定しました！\n回答用URLがゲームリザルト画面に切り替わりました。「リザルト文面をコピー」ボタンからみんなに通知できます！`);
         }
 
         function formatFutureDate(daysAhead) {
@@ -2454,9 +2479,9 @@
 
                 try {
                     await navigator.clipboard.writeText(inviteText);
-                    alert(`トロッコ日程調整を作成し、招待文と回答URLをコピーしました！\nLINE等にそのまま貼り付けて共有してください：\n\n${inviteText}`);
+                    alert(`トロッコ日程調整を作成し、【メンバー配布用・ゲーム招待URL】をコピーしました！\nLINE等にそのまま貼り付けて共有してください：\n\n${inviteText}`);
                 } catch (_) {
-                    prompt("トロッコ日程調整を作成しました！以下の招待文とURLをコピーして共有してください：", inviteText);
+                    prompt("トロッコ日程調整を作成しました！以下のゲーム招待メッセージをコピーして共有してください：", inviteText);
                 }
             } catch (err) {
                 alert('作成に失敗しました: ' + err.message);

@@ -22,6 +22,8 @@
 
         .font-game {
             font-family: 'Dela Gothic One', cursive;
+            line-height: 1.35;
+            letter-spacing: 0.03em;
         }
 
         ::-webkit-scrollbar {
@@ -239,7 +241,7 @@
     <main id="admin-main" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-6 hidden">
         
         <!-- 左側ナビゲーション -->
-        <aside class="w-full lg:w-64 flex flex-col gap-5 shrink-0">
+        <aside class="w-full lg:w-72 flex flex-col gap-5 shrink-0">
             <!-- モード切り替えタブ -->
             <div class="bg-slate-900 rounded-2xl p-2 border border-slate-800 shadow-xl flex flex-row lg:flex-col gap-1.5">
                 <button id="tab-btn-polls" onclick="switchTab('polls')" class="flex-1 flex items-center justify-center lg:justify-start gap-2.5 px-3.5 py-3 rounded-xl font-bold text-xs sm:text-sm transition-all bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow-md">
@@ -254,32 +256,32 @@
             </div>
 
             <!-- 自分専用の幹事URL保存ボックス -->
-            <div class="bg-slate-900 rounded-2xl p-4 border border-amber-500/30 shadow-xl space-y-2.5 text-xs">
+            <div class="bg-slate-900 rounded-2xl p-4 border border-amber-500/30 shadow-xl space-y-3 text-[13px]">
                 <div class="flex items-center justify-between">
-                    <h3 class="font-bold text-amber-400 flex items-center gap-1.5 font-game">
-                        <i data-lucide="key-round" class="w-4 h-4"></i> URL
+                    <h3 class="font-bold text-amber-400 flex items-center gap-1.5 font-game text-sm">
+                        <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i> URL
                     </h3>
-                    <button onclick="createNewRoom()" class="text-[10px] text-slate-400 hover:text-white underline">
+                    <button onclick="createNewRoom()" class="text-xs text-slate-400 hover:text-white underline">
                         ＋新規作成
                     </button>
                 </div>
-                <p class="text-[11px] text-slate-400 leading-relaxed">
+                <p class="text-xs text-slate-300 leading-relaxed">
                     Cookieに自動保存済みです。別端末で開く場合はこのURLをコピーしてください。
                 </p>
                 <div class="flex items-center gap-1.5">
-                    <input type="text" id="admin-room-url-input" readonly onclick="this.select()" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[11px] text-slate-200 font-mono select-all focus:outline-none">
-                    <button onclick="copyAdminUrl()" class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-[11px] shrink-0">
+                    <input type="text" id="admin-room-url-input" readonly onclick="this.select()" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-200 font-mono select-all focus:outline-none">
+                    <button onclick="copyAdminUrl()" class="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs shrink-0">
                         コピー
                     </button>
                 </div>
             </div>
 
             <!-- 幹事ガイド -->
-            <div class="bg-gradient-to-br from-slate-900 to-indigo-950/60 rounded-2xl p-4 border border-indigo-500/30 shadow-xl space-y-2 text-xs">
-                <h3 class="font-bold text-indigo-300 flex items-center gap-1.5 font-game">
-                    <i data-lucide="share-2" class="w-4 h-4 text-indigo-400"></i> 使い方
+            <div class="bg-gradient-to-br from-slate-900 to-indigo-950/60 rounded-2xl p-4 sm:p-5 border border-indigo-500/30 shadow-xl space-y-3">
+                <h3 class="font-bold text-indigo-300 flex items-center gap-2 font-game text-sm">
+                    <i data-lucide="share-2" class="w-4 h-4 text-indigo-400 shrink-0"></i> 使い方
                 </h3>
-                <ol class="list-decimal list-inside space-y-1.5 text-slate-300 text-[11px] leading-relaxed">
+                <ol class="list-decimal list-inside space-y-2.5 text-slate-200 text-[13px] leading-relaxed font-medium">
                     <li><span class="text-amber-400 font-bold">「新・トロッコ調整」</span>で候補日時を作成します。</li>
                     <li>各イベントの<span class="text-emerald-400 font-bold">「回答用URLコピー」</span>を押してメンバーに共有します。</li>
                     <li>メンバーがURLから名前を入れてトロッコ回答すると、この画面にリアルタイムで集計されます！</li>
